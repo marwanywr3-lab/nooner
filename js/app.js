@@ -89,6 +89,7 @@
       localStorage.setItem(KEY, JSON.stringify(state));
       $('#saveState').textContent = t('saved');
       saveFailed = false;
+      if (window.NoonerSync) window.NoonerSync.changed();
     } catch (e) {
       $('#saveState').textContent = t('notSaved');
       if (!saveFailed) toast(t('saveFailed'));
@@ -1261,7 +1262,17 @@
 
   window.Nooner = {
     state: function () { return state; },
-    current: current, sanitize: sanitize, saveNow: saveNow, moveBlock: moveBlock, undo: function () { step('undo'); }
+    current: current, sanitize: sanitize, saveNow: saveNow, moveBlock: moveBlock, undo: function () { step('undo'); },
+    /* يستبدل الحالة بنسخة جاءت من المزامنة، ويحفظها محليًا دون إعادة إرسالها. */
+    replace: function (next) {
+      clearTimeout(saveTimer);
+      state = C.normalize(next, sanitize);
+      window.I18n.apply(state.lang);
+      renderTemplates();
+      histories = {};
+      render();
+      saveNow();
+    }
   };
 
   window.Icons.fill();

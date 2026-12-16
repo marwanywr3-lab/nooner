@@ -38,6 +38,7 @@
     <div id="startCard"></div>
     <div class="side-foot">
       <button type="button" id="workspaceBtn" data-icon="house"><span dir="ltr">nooner</span><span data-icon="chevron-down" data-size="14"></span></button>
+      <button type="button" id="accountBtn" hidden><span id="accountName">Sign in</span></button>
       <button type="button" id="helpBtn" class="icon" data-icon="circle-help" aria-label="Help" data-i18n-aria="help"></button>
       <button type="button" id="appsBtn" class="icon" data-icon="layout-template" aria-label="Templates" data-i18n-aria="apps"></button>
     </div>
@@ -90,7 +91,9 @@
   <script src="js/i18n.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/core.js"></script>
+  <script src="config.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/sync.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

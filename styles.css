@@ -64,6 +64,8 @@ body.side-closed #sidebar { display: none; }
 .step { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .step.done { color: var(--muted); text-decoration: line-through; }
 .side-foot { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-top: 1px solid var(--border); flex: none; }
+#accountBtn { height: 32px; padding: 0 10px; max-width: 130px; color: var(--side-text); }
+#accountBtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #workspaceBtn { flex: 1; justify-content: flex-start; min-width: 0; height: 32px; padding: 0 8px; }
 
 /* ---------- التبويبات ورأس الصفحة ---------- */

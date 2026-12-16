@@ -1,0 +1,123 @@
+/* المزامنة بين الأجهزة عبر حساب Clerk. بدون مفتاح Clerk في config.js يبقى التطبيق محليًا فقط.
+   الدمج: لكل صفحة تفوز النسخة الأحدث (updatedAt)، والقائمة تأخذ اتحاد الصفحات من الجهازين. */
+(function (root) {
+  function merge(local, remote) {
+    var pages = {};
+    var ids = Object.keys(local.pages || {}).concat(Object.keys(remote.pages || {}));
+    ids.forEach(function (id) {
+      if (pages[id]) return;
+      var a = (local.pages || {})[id], b = (remote.pages || {})[id];
+      if (!a) pages[id] = b;
+      else if (!b) pages[id] = a;
+      else pages[id] = (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
+    });
+    var order = [];
+    (local.order || []).concat(remote.order || []).forEach(function (id) {
+      if (pages[id] && order.indexOf(id) < 0) order.push(id);
+    });
+    Object.keys(pages).forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
+    var flags = Object.assign({}, remote.flags || {}, local.flags || {});
+    Object.keys(flags).forEach(function (k) { flags[k] = !!(local.flags || {})[k] || !!(remote.flags || {})[k]; });
+    var currentId = pages[local.currentId] ? local.currentId : order[0] || null;
+    var tabs = (local.tabs || []).filter(function (id) { return pages[id]; });
+    return Object.assign({}, local, { pages: pages, order: order, currentId: currentId, tabs: tabs, flags: flags });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { merge: merge }; return; }
+  if (!root.NOONER_CONFIG || !root.NOONER_CONFIG.clerkKey) return;
+
+  var cfg = root.NOONER_CONFIG;
+  var clerk = null, version = null, lastJson = null, timer = null, pushing = false, again = false;
+  var button = document.getElementById('accountBtn');
+  var label = document.getElementById('accountName');
+
+  function api() { return cfg.syncUrl.replace(/\/$/, '') + '/api/state'; }
+  function state() { return root.Nooner.state(); }
+
+  function show() {
+    if (!button) return;
+    button.hidden = false;
+    var user = clerk && clerk.user;
+    label.textContent = user ? (user.username || (user.primaryEmailAddress && user.primaryEmailAddress.emailAddress) || 'nooner') : 'Sign in';
+  }
+
+  function headers(token) { return { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+
+  async function token() { return clerk.session.getToken(); }
+
+  async function push() {
+    if (!clerk || !clerk.session) return;
+    if (pushing) { again = true; return; }
+    var s = state(), json = JSON.stringify(s);
+    if (json === lastJson) return;
+    pushing = true;
+    try {
+      var res = await fetch(api(), { method: 'PUT', headers: headers(await token()), body: JSON.stringify({ state: s, baseVersion: version }) });
+      if (res.status === 409) {
+        var doc = await res.json();
+        version = doc.version;
+        root.Nooner.replace(merge(s, doc.state || {}));
+        lastJson = null;
+        pushing = false;
+        return push();
+      }
+      if (!res.ok) throw new Error('sync ' + res.status);
+      version = (await res.json()).version;
+      lastJson = json;
+    } catch (e) {
+      /* نعيد المحاولة مع التغيير القادم */
+    } finally {
+      pushing = false;
+      if (again) { again = false; clearTimeout(timer); timer = setTimeout(push, 1500); }
+    }
+  }
+
+  async function pull() {
+    var res = await fetch(api(), { headers: headers(await token()) });
+    if (!res.ok) throw new Error('sync ' + res.status);
+    var doc = await res.json();
+    version = doc.version;
+    var local = state();
+    root.Nooner.replace(doc.state ? merge(local, doc.state) : local);
+    lastJson = null;
+    await push();
+  }
+
+  async function onSignedIn() {
+    show();
+    try { await pull(); } catch (e) { /* يعمل محليًا وتعاد المحاولة مع أول تغيير */ }
+  }
+
+  root.NoonerSync = {
+    changed: function () {
+      if (!clerk || !clerk.session) return;
+      clearTimeout(timer);
+      timer = setTimeout(push, 1500);
+    }
+  };
+
+  button.addEventListener('click', function () {
+    if (!clerk) return;
+    if (clerk.user) clerk.openUserProfile();
+    else clerk.openSignIn({});
+  });
+
+  var script = document.createElement('script');
+  script.async = true;
+  script.setAttribute('data-clerk-publishable-key', cfg.clerkKey);
+  script.src = 'vendor/clerk.browser.js';
+  script.onload = async function () {
+    clerk = root.Clerk;
+    await clerk.load({});
+    show();
+    clerk.addListener(function () {
+      show();
+      if (clerk.user && !root.NoonerSync.started) { root.NoonerSync.started = true; onSignedIn(); }
+      if (!clerk.user) { root.NoonerSync.started = false; version = null; lastJson = null; }
+    });
+    if (clerk.user) { root.NoonerSync.started = true; onSignedIn(); }
+  };
+  document.head.appendChild(script);
+
+  root.addEventListener('online', function () { root.NoonerSync.changed(); });
+})(typeof window !== 'undefined' ? window : globalThis);
