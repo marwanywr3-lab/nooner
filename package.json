@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "build:auth": "esbuild auth/entry.js --bundle --format=iife --minify --outfile=public/vendor/clerk-auth.js"
+    "build:auth": "esbuild auth/entry.js --bundle --format=iife --minify --define:process.env.NODE_ENV=\"production\" --outfile=public/vendor/clerk-auth.js"
   },
   "dependencies": {
     "@clerk/backend": "^3.39.1",
