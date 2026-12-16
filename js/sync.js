@@ -115,9 +115,9 @@
   }
 
   /* Clerk مع واجهته الجاهزة (نافذة الدخول وصفحة الحساب) في ملف واحد. */
-  loadScript('vendor/clerk-auth.js?v=8').then(async function () {
+  loadScript('vendor/clerk-auth.js?v=9').then(async function () {
     clerk = root.NoonerClerk.create(cfg.clerkKey);
-    await clerk.load();
+    await clerk.load({ ui: { ClerkUI: root.NoonerClerk.UI } });
     show();
     clerk.addListener(function () {
       show();
