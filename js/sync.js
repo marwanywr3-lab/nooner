@@ -116,11 +116,11 @@
 
   /* واجهة Clerk الجاهزة (نافذة الدخول وصفحة الحساب) تُحمَّل من ui.browser.js. */
   loadScript('vendor/ui.browser.js').then(function () {
+    /* المفتاح يُمرَّر عبر window.__clerk_publishable_key، لأن السمة تجعل Clerk يبدأ قبل تحميل الـ UI. */
+    root.__clerk_publishable_key = cfg.clerkKey;
     return loadScript('vendor/clerk.browser.js');
   }).then(async function () {
-    /* بدون سمة data-clerk-publishable-key، نبني النسخة بأنفسنا ونمرر واجهة الـ UI قبل load. */
-    var Ctor = root.Clerk;
-    clerk = typeof Ctor === 'function' ? new Ctor(cfg.clerkKey) : Ctor;
+    clerk = root.Clerk;
     await clerk.load({ ui: { ui: root.__internal_ClerkUICtor } });
     show();
     clerk.addListener(function () {
