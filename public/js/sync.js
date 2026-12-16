@@ -121,7 +121,7 @@
     return loadScript('vendor/clerk.browser.js');
   }).then(async function () {
     clerk = root.Clerk;
-    await clerk.load({ ui: { ui: root.__internal_ClerkUICtor } });
+    await clerk.load({ ui: { ClerkUI: root.__internal_ClerkUICtor } });
     show();
     clerk.addListener(function () {
       show();
