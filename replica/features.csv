@@ -1,0 +1,33 @@
+feature,area,priority,original,clone,notes
+صفحات متداخلة وشريط جانبي,pages,must,yes,yes,
+عنوان وأيقونة للصفحة,pages,should,yes,yes,مجموعة أيقونات محدودة
+المفضلة,pages,should,yes,yes,
+المهملات والاستعادة,pages,must,yes,yes,
+نقل الصفحة وتكرارها,pages,should,yes,yes,
+نص وعناوين ثلاثة,blocks,must,yes,yes,
+قوائم نقطية ومرقمة ومهام,blocks,must,yes,yes,
+قسم قابل للطي,blocks,should,yes,yes,
+اقتباس وملاحظة بارزة وفاصل وكود,blocks,should,yes,yes,الكود دون تلوين
+رابط صفحة فرعية,blocks,must,yes,partial,لا يوجد ربط بأي صفحة موجودة
+جدول بسيط,blocks,should,yes,no,
+صور وملفات ومرفقات,media,should,yes,no,
+تضمينات وإشارة ويب,media,could,yes,no,
+معادلات وأزرار وفهرس محتويات,blocks,could,yes,no,
+قائمة الأوامر /,editor,must,yes,yes,
+اختصارات Markdown,editor,should,yes,yes,
+سحب الكتل لترتيبها,editor,must,yes,yes,سحب بالفأرة؛ على اللمس من قائمة الكتلة
+تحويل الكتلة وتكرارها وحذفها,editor,must,yes,yes,
+ألوان الكتلة,editor,could,yes,yes,
+تنسيق النص المظلل,editor,must,yes,yes,
+تحديد عدة كتل معًا,editor,should,yes,no,
+التراجع والإعادة,editor,must,yes,partial,لكل صفحة ولا يشمل عمليات الشريط الجانبي
+الإشارة والتذكيرات,editor,could,yes,no,
+البحث,find,must,yes,yes,
+قوالب,pages,could,yes,partial,ثلاثة قوالب
+تصدير Markdown,data,should,yes,yes,
+استيراد ونسخ احتياطي,data,should,yes,partial,نسخة JSON ولصق Markdown
+مساعد كتابة بالذكاء الاصطناعي,ai,should,yes,partial,لم يجرب مع النماذج الفعلية بعد
+الوضع الليلي,ui,could,yes,yes,
+يعمل على الجوال,ui,should,yes,partial,لم يجرب على هاتف حقيقي
+قواعد البيانات وعروضها,databases,could,yes,skip,خارج النطاق بطلب صاحب المشروع
+المشاركة والتعاون والتعليقات,collab,could,yes,skip,تحتاج خادما وحسابات

@@ -1,0 +1,5 @@
+{
+  "avoid": ["Notion", "notion.so", "notion.com"],
+  "domains": ["notion.so", "notion.com"],
+  "colors": ["#2383e2", "#37352f", "#f7f6f3"]
+}
