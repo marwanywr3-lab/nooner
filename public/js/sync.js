@@ -140,4 +140,16 @@
   }).catch(function () { show(); });
 
   root.addEventListener('online', function () { root.NoonerSync.changed(); });
+
+  /* سحب التغييرات من الأجهزة الأخرى: عند رجوع الصفحة للظهور، وكل 30 ثانية.
+     نتجنب السحب أثناء الكتابة أو وجود تغيير لم يُرفع بعد، حتى لا نستبدل ما تكتبه الآن. */
+  function pullIfIdle() {
+    if (!clerk || !clerk.session || pushing || timer) return;
+    var el = document.activeElement;
+    if (el && el.isContentEditable) return;
+    pull().catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pullIfIdle(); });
+  root.addEventListener('focus', pullIfIdle);
+  setInterval(pullIfIdle, 30000);
 })(typeof window !== 'undefined' ? window : globalThis);
