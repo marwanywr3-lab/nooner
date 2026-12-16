@@ -8,5 +8,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.39.1",
+    "@clerk/clerk-js": "^6.50.5"
   }
 }
