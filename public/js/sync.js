@@ -114,14 +114,10 @@
     });
   }
 
-  /* واجهة Clerk الجاهزة (نافذة الدخول وصفحة الحساب) تُحمَّل من ui.browser.js. */
-  loadScript('vendor/ui.browser.js').then(function () {
-    /* المفتاح يُمرَّر عبر window.__clerk_publishable_key، لأن السمة تجعل Clerk يبدأ قبل تحميل الـ UI. */
-    root.__clerk_publishable_key = cfg.clerkKey;
-    return loadScript('vendor/clerk.browser.js');
-  }).then(async function () {
-    clerk = root.Clerk;
-    await clerk.load({ ui: { ClerkUI: root.__internal_ClerkUICtor } });
+  /* Clerk مع واجهته الجاهزة (نافذة الدخول وصفحة الحساب) في ملف واحد. */
+  loadScript('vendor/clerk-auth.js').then(async function () {
+    clerk = root.NoonerClerk.create(cfg.clerkKey);
+    await clerk.load();
     show();
     clerk.addListener(function () {
       show();
