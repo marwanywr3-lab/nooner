@@ -66,6 +66,9 @@ body.side-closed #sidebar { display: none; }
 .side-foot { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-top: 1px solid var(--border); flex: none; }
 #accountBtn { display: flex; justify-content: flex-start; height: 36px; margin: 6px 10px 2px; padding: 0 12px; border: 1px solid var(--border-input); border-radius: 8px; color: var(--text); font-weight: 600; flex: none; }
 #accountBtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#signOutBtn { display: block; width: calc(100% - 20px); margin: 0 10px 6px; height: 30px; border: 0; background: none; color: var(--muted); font-size: 13px; text-align: start; border-radius: 8px; cursor: pointer; }
+#signOutBtn:hover { background: var(--hover); color: var(--text); }
+#signOutBtn[hidden] { display: none; }
 #workspaceBtn { flex: 1; justify-content: flex-start; min-width: 0; height: 32px; padding: 0 8px; }
 
 /* ---------- التبويبات ورأس الصفحة ---------- */

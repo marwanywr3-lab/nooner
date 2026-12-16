@@ -39,6 +39,18 @@
     button.hidden = false;
     var user = clerk && clerk.user;
     label.textContent = user ? (user.username || (user.primaryEmailAddress && user.primaryEmailAddress.emailAddress) || 'nooner') : 'Sign in';
+    var out = document.getElementById('signOutBtn');
+    if (out) out.hidden = !user;
+  }
+
+  var signOut = document.getElementById('signOutBtn');
+  if (signOut) {
+    signOut.addEventListener('click', async function () {
+      if (!clerk) return;
+      clearTimeout(timer);
+      await clerk.signOut();
+      show();
+    });
   }
 
   function headers(token) { return { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }; }
