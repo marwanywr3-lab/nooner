@@ -1,101 +1,90 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#191919" id="themeColor">
   <title>nooner</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='21' height='26' rx='4' fill='%231f5a85'/%3E%3Cpath d='M11 10h11M11 16h11M11 22h6' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f0efed'/%3E%3Cpath d='M10 23V10m0 4c2-5 12-6 12 1v8' fill='none' stroke='%23191919' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <aside id="sidebar" aria-label="Pages" data-i18n-aria="pagesNav">
-    <div class="side-head"><strong dir="ltr">nooner</strong><span><button type="button" id="langBtn" class="lang" data-i18n="otherLanguage">العربية</button><button type="button" id="themeBtn" class="icon" aria-label="Toggle dark mode" data-i18n-aria="theme">◐</button></span></div>
-    <button type="button" class="side-item" id="searchBtn">🔍 <span data-i18n="search">Search</span> <kbd>Ctrl K</kbd></button>
-    <button type="button" class="side-item" id="newPageBtn">➕ <span data-i18n="newPage">New page</span></button>
-    <button type="button" class="side-item" id="templatesBtn">🧩 <span data-i18n="fromTemplate">From template</span></button>
-    <nav id="favorites"></nav>
-    <h2 data-i18n="pages">Pages</h2>
-    <nav id="tree"></nav>
-    <div class="side-foot">
-      <button type="button" class="side-item" id="trashBtn">🗑️ <span data-i18n="trash">Trash</span></button>
-      <button type="button" class="side-item" id="backupBtn">💾 <span data-i18n="backup">Back up</span></button>
-      <button type="button" class="side-item" id="restoreBtn">📂 <span data-i18n="restore">Import backup</span></button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <div class="side-top">
+      <span class="logo" aria-hidden="true">n</span>
+      <button type="button" id="collapseBtn" class="icon" data-icon="panel-left-close" aria-label="Show or hide sidebar" data-i18n-aria="collapse"></button>
+      <span class="grow"></span>
+      <button type="button" id="composeBtn" class="icon" data-icon="square-pen" aria-label="New page" data-i18n-aria="newPage"></button>
     </div>
+    <div class="side-scroll">
+      <button type="button" id="searchBtn" data-icon="search" data-size="16"><span data-i18n="search">Search</span><kbd dir="ltr">Ctrl+K</kbd></button>
+      <div class="side-tools">
+        <button type="button" id="homeBtn" data-icon="house"><span data-i18n="home">Home</span></button>
+        <button type="button" id="templatesBtn" class="icon" data-icon="layout-template" aria-label="Templates" data-i18n-aria="apps"></button>
+        <button type="button" id="trashBtn" class="icon" data-icon="trash-2" aria-label="Trash" data-i18n-aria="trash"></button>
+      </div>
+      <button type="button" class="side-item" id="newPageBtn" data-icon="square-pen"><span data-i18n="newPage">New page</span></button>
+      <nav id="favorites"></nav>
+      <h2 data-i18n="private">Private</h2>
+      <nav id="tree"></nav>
+      <h2 data-i18n="templates">Templates</h2>
+      <nav id="templateNav"></nav>
+    </div>
+    <div id="startCard"></div>
+    <div class="side-foot">
+      <button type="button" id="workspaceBtn" data-icon="house"><span dir="ltr">nooner</span><span data-icon="chevron-down" data-size="14"></span></button>
+      <button type="button" id="helpBtn" class="icon" data-icon="circle-help" aria-label="Help" data-i18n-aria="help"></button>
+      <button type="button" id="appsBtn" class="icon" data-icon="layout-template" aria-label="Templates" data-i18n-aria="apps"></button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
   </aside>
+  <div id="scrim"></div>
 
   <div id="main">
+    <div id="tabbar">
+      <button type="button" id="menuBtn" class="icon" data-icon="menu" aria-label="Show sidebar" data-i18n-aria="showSidebar"></button>
+      <button type="button" id="backBtn" class="icon" data-icon="chevron-left" aria-label="Back" data-i18n-aria="back"></button>
+      <button type="button" id="forwardBtn" class="icon" data-icon="chevron-right" aria-label="Forward" data-i18n-aria="forward"></button>
+      <div id="tabs" role="tablist"></div>
+      <button type="button" id="newTabBtn" class="icon" data-icon="plus" aria-label="New tab" data-i18n-aria="newTab"></button>
+    </div>
     <header class="top">
-      <button type="button" id="menuBtn" class="icon" aria-label="Show sidebar" data-i18n-aria="showSidebar">☰</button>
       <nav id="crumbs" aria-label="Path" data-i18n-aria="path"></nav>
+      <span class="private" data-icon="lock" data-size="14"><span data-i18n="private">Private</span></span>
+      <span class="grow"></span>
       <span id="saveState" class="muted" role="status"></span>
-      <button type="button" id="aiBtn" class="btn primary" data-i18n="ai">✨ AI</button>
-      <button type="button" id="pageMenuBtn" class="icon" aria-label="Page options" data-i18n-aria="pageOptions">⋯</button>
+      <button type="button" id="langBtn" data-icon="languages" data-size="16"><span data-i18n="otherLanguage">العربية</span></button>
+      <button type="button" id="shareBtn" data-icon="share" data-size="16"><span data-i18n="share">Share</span></button>
+      <button type="button" id="linkBtn" class="icon" data-icon="link" aria-label="Copy link" data-i18n-aria="copyLink"></button>
+      <button type="button" id="favBtn" class="icon" data-icon="star" aria-label="Add to favorites"></button>
+      <button type="button" id="pageMenuBtn" class="icon" data-icon="ellipsis" aria-label="Page options" data-i18n-aria="pageOptions"></button>
     </header>
     <article id="page">
-      <button type="button" id="pageIcon" aria-label="Change page icon" data-i18n-aria="changeIcon"></button>
-      <h1 id="title" contenteditable="plaintext-only" dir="auto" data-placeholder="Untitled" aria-label="Page title" data-i18n-empty="untitled" data-i18n-aria="pageTitle"></h1>
-      <div id="blocks"></div>
-      <div id="tail" aria-hidden="true"></div>
-      <p id="counts" class="muted"></p>
+      <div class="column">
+        <button type="button" id="pageIcon" aria-label="Change page icon" data-i18n-aria="changeIcon"></button>
+        <h1 id="title" contenteditable="plaintext-only" dir="auto" data-placeholder="Untitled" aria-label="Page title" data-i18n-empty="untitled" data-i18n-aria="pageTitle"></h1>
+        <div id="blocks"></div>
+        <div id="tail" aria-hidden="true"></div>
+        <p id="counts" class="muted"></p>
+      </div>
     </article>
   </div>
 
-  <aside id="ai" hidden aria-label="Assistant" data-i18n-aria="assistant">
-    <div class="ai-head"><strong data-i18n="assistant">✨ Assistant</strong><button type="button" id="aiClose" class="icon" aria-label="Close" data-i18n-aria="close">✕</button></div>
-    <label><span data-i18n="model">Model</span>
-      <select id="aiModel">
-        <optgroup label="Claude">
-          <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
-          <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
-        </optgroup>
-        <optgroup label="Google">
-          <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option>
-        </optgroup>
-      </select>
-    </label>
-    <p id="aiSetup" class="notice" hidden></p>
-    <p id="aiScope" class="muted"></p>
-    <div class="ai-actions">
-      <button type="button" data-ai="improve" data-i18n="improve">Improve writing</button>
-      <button type="button" data-ai="fix" data-i18n="fix">Fix mistakes</button>
-      <button type="button" data-ai="summarize" data-i18n="summarize">Summarize</button>
-      <button type="button" data-ai="continue" data-i18n="continue">Continue writing</button>
-      <button type="button" data-ai="translate" data-i18n="translate">Translate (Arabic ⇄ English)</button>
-      <button type="button" data-ai="todos" data-i18n="todos">Extract tasks</button>
-    </div>
-    <form id="aiForm">
-      <textarea id="aiPrompt" rows="2" placeholder="Ask about the page or request something" aria-label="Your request" data-i18n-ph="askPlaceholder" data-i18n-aria="yourRequest"></textarea>
-      <button type="submit" class="btn primary" data-i18n="send">Send</button>
-    </form>
-    <div id="aiOutput" dir="auto" aria-live="polite"></div>
-    <div class="ai-result">
-      <button type="button" class="btn" id="aiStop" hidden data-i18n="stop">Stop</button>
-      <button type="button" class="btn primary" id="aiInsert" hidden data-i18n="insert">Insert below</button>
-      <button type="button" class="btn" id="aiReplace" hidden data-i18n="replace">Replace text</button>
-      <button type="button" class="btn" id="aiCopy" hidden data-i18n="copy">Copy</button>
-    </div>
-    <p class="muted small" data-i18n="privacy">When you send, the selected text goes to the provider of the chosen model.</p>
-  </aside>
-
   <div id="menu" class="popup" role="menu" hidden></div>
   <div id="toolbar" class="popup" hidden>
-    <button type="button" data-cmd="bold" aria-label="Bold" data-i18n-aria="bold"><b>B</b></button>
-    <button type="button" data-cmd="italic" aria-label="Italic" data-i18n-aria="italic"><i>I</i></button>
-    <button type="button" data-cmd="underline" aria-label="Underline" data-i18n-aria="underline"><u>U</u></button>
-    <button type="button" data-cmd="strikeThrough" aria-label="Strikethrough" data-i18n-aria="strike"><s>S</s></button>
-    <button type="button" data-cmd="code" aria-label="Code" data-i18n-aria="code">&lt;/&gt;</button>
-    <button type="button" data-cmd="link" aria-label="Link" data-i18n-aria="link">🔗</button>
-    <button type="button" data-cmd="ai" data-i18n="askAi">✨ Ask</button>
+    <button type="button" data-cmd="bold" data-icon="bold" aria-label="Bold" data-i18n-aria="bold"></button>
+    <button type="button" data-cmd="italic" data-icon="italic" aria-label="Italic" data-i18n-aria="italic"></button>
+    <button type="button" data-cmd="underline" data-icon="underline" aria-label="Underline" data-i18n-aria="underline"></button>
+    <button type="button" data-cmd="strikeThrough" data-icon="strikethrough" aria-label="Strikethrough" data-i18n-aria="strike"></button>
+    <button type="button" data-cmd="code" data-icon="code" aria-label="Code" data-i18n-aria="code"></button>
+    <button type="button" data-cmd="link" data-icon="link" aria-label="Link" data-i18n-aria="link"></button>
   </div>
   <dialog id="dialog"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/i18n.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/core.js"></script>
   <script src="js/app.js"></script>
-  <script src="js/ai.js"></script>
 </body>
 </html>

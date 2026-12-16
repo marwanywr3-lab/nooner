@@ -5,6 +5,14 @@
   var TYPES = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'code', 'divider', 'page'];
   var COLORS = ['', 'gray', 'red', 'green', 'blue', 'yellow-bg', 'blue-bg'];
   var MAX_INDENT = 5;
+  var ICONS = ['file', 'file-text', 'book-open', 'square-check', 'circle-check', 'calendar', 'lightbulb', 'target', 'rocket', 'briefcase', 'house', 'heart', 'star', 'chart-column', 'utensils', 'plane', 'folder'];
+  /* أيقونات النسخة السابقة كانت رموزًا تعبيرية. */
+  var OLD_ICONS = { '📄': 'file', '📝': 'file-text', '📚': 'book-open', '✅': 'square-check', '🗓️': 'calendar', '💡': 'lightbulb', '🎯': 'target', '🚀': 'rocket', '💼': 'briefcase', '🏠': 'house', '❤️': 'heart', '⭐': 'star', '📊': 'chart-column', '🍽️': 'utensils', '✈️': 'plane', '👋': 'file-text' };
+
+  function iconName(value) {
+    if (ICONS.indexOf(value) >= 0) return value;
+    return Object.prototype.hasOwnProperty.call(OLD_ICONS, value) ? OLD_ICONS[value] : 'file';
+  }
 
   var counter = 0;
   function uid() {
@@ -31,7 +39,7 @@
   }
 
   function defaultState() {
-    return { version: 1, pages: {}, order: [], currentId: null, theme: 'light', lang: 'en', model: 'claude-haiku-5-5' };
+    return { version: 2, pages: {}, order: [], currentId: null, theme: 'dark', lang: 'en', tabs: [], flags: {} };
   }
 
   function createPage(state, parentId, data) {
@@ -39,7 +47,7 @@
     var now = Date.now();
     var page = {
       id: uid(), parentId: state.pages[parentId] ? parentId : null,
-      title: data.title || '', icon: data.icon || '📄',
+      title: data.title || '', icon: data.icon || 'file',
       blocks: data.blocks && data.blocks.length ? data.blocks : [newBlock('text')],
       favorite: false, trashedAt: null, createdAt: now, updatedAt: now
     };
@@ -257,7 +265,7 @@
         case 'quote': case 'callout': return pad + '> ' + text;
         case 'code': return '```\n' + textOf(b.html) + '\n```';
         case 'divider': return '---';
-        case 'page': return pad + '📄 ' + ((titleOf && titleOf(b.pageId)) || pageWord || 'Page');
+        case 'page': return pad + '→ ' + ((titleOf && titleOf(b.pageId)) || pageWord || 'Page');
         default: return pad + text;
       }
     }).join('\n\n');
@@ -315,7 +323,7 @@
       state.pages[id] = {
         id: id, parentId: safeId(p.parentId) || null,
         title: typeof p.title === 'string' ? p.title.slice(0, 300) : '',
-        icon: typeof p.icon === 'string' && p.icon ? Array.from(p.icon).slice(0, 4).join('') : '📄',
+        icon: iconName(p.icon),
         blocks: blocks.length ? blocks : [newBlock('text')],
         favorite: p.favorite === true, trashedAt: Number(p.trashedAt) || null,
         createdAt: Number(p.createdAt) || Date.now(), updatedAt: Number(p.updatedAt) || Date.now()
@@ -335,9 +343,12 @@
       }
     });
     state.currentId = state.pages[raw.currentId] ? raw.currentId : null;
-    state.theme = raw.theme === 'dark' ? 'dark' : 'light';
+    /* من النسخة 1 ننتقل إلى الداكن، وهو الافتراضي الجديد. */
+    state.theme = raw.version >= 2 && raw.theme === 'light' ? 'light' : 'dark';
+    state.tabs = (Array.isArray(raw.tabs) ? raw.tabs : []).filter(function (id, i, all) { return safeId(id) && state.pages[id] && all.indexOf(id) === i; });
+    var flags = raw.flags || {};
+    state.flags = { backedUp: flags.backedUp === true, hideStart: flags.hideStart === true };
     state.lang = raw.lang === 'ar' ? 'ar' : 'en';
-    if (typeof raw.model === 'string') state.model = raw.model;
     return state;
   }
 
@@ -369,7 +380,7 @@
   }
 
   var api = {
-    TYPES: TYPES, COLORS: COLORS, MAX_INDENT: MAX_INDENT, uid: uid, escapeHtml: escapeHtml, textOf: textOf,
+    TYPES: TYPES, ICONS: ICONS, COLORS: COLORS, MAX_INDENT: MAX_INDENT, uid: uid, escapeHtml: escapeHtml, textOf: textOf,
     newBlock: newBlock, defaultState: defaultState, createPage: createPage, children: children,
     descendants: descendants, breadcrumbs: breadcrumbs, isLive: isLive, trashPage: trashPage,
     restorePage: restorePage, deleteForever: deleteForever, movePage: movePage, cloneBlocks: cloneBlocks,
