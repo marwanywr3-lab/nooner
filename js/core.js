@@ -1,0 +1,383 @@
+/* منطق دفتر الخالص: بلا DOM ولا تخزين. */
+(function (root) {
+  'use strict';
+
+  var TYPES = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'code', 'divider', 'page'];
+  var COLORS = ['', 'gray', 'red', 'green', 'blue', 'yellow-bg', 'blue-bg'];
+  var MAX_INDENT = 5;
+
+  var counter = 0;
+  function uid() {
+    counter += 1;
+    return Date.now().toString(36) + counter.toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function textOf(html) {
+    return String(html || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  }
+
+  function newBlock(type, props) {
+    var b = { id: uid(), type: TYPES.indexOf(type) >= 0 ? type : 'text', html: '', indent: 0, color: '', checked: false, open: true, pageId: '' };
+    Object.keys(props || {}).forEach(function (k) { if (k in b && k !== 'id' && k !== 'type') b[k] = props[k]; });
+    return b;
+  }
+
+  function defaultState() {
+    return { version: 1, pages: {}, order: [], currentId: null, theme: 'light', model: 'claude-haiku-5-5' };
+  }
+
+  function createPage(state, parentId, data) {
+    data = data || {};
+    var now = Date.now();
+    var page = {
+      id: uid(), parentId: state.pages[parentId] ? parentId : null,
+      title: data.title || '', icon: data.icon || '📄',
+      blocks: data.blocks && data.blocks.length ? data.blocks : [newBlock('text')],
+      favorite: false, trashedAt: null, createdAt: now, updatedAt: now
+    };
+    state.pages[page.id] = page;
+    state.order.push(page.id);
+    return page;
+  }
+
+  function children(state, parentId) {
+    return state.order.map(function (id) { return state.pages[id]; }).filter(function (p) {
+      return p && !p.trashedAt && p.parentId === (parentId || null);
+    });
+  }
+
+  function descendants(state, id) {
+    var out = [];
+    state.order.forEach(function (childId) {
+      var p = state.pages[childId];
+      if (p && p.parentId === id) out = out.concat([childId], descendants(state, childId));
+    });
+    return out;
+  }
+
+  function breadcrumbs(state, id) {
+    var trail = [];
+    var seen = {};
+    var p = state.pages[id];
+    while (p && !seen[p.id]) {
+      seen[p.id] = true;
+      trail.unshift(p);
+      p = state.pages[p.parentId];
+    }
+    return trail;
+  }
+
+  /* الصفحة حية إذا لم تكن هي أو أحد آبائها في المهملات. */
+  function isLive(state, id) {
+    var trail = breadcrumbs(state, id);
+    return trail.length > 0 && trail.every(function (p) { return !p.trashedAt; });
+  }
+
+  function trashPage(state, id) {
+    if (state.pages[id]) state.pages[id].trashedAt = Date.now();
+  }
+
+  function restorePage(state, id) {
+    var p = state.pages[id];
+    if (!p) return;
+    p.trashedAt = null;
+    if (p.parentId && !isLive(state, p.parentId)) p.parentId = null;
+  }
+
+  function deleteForever(state, id) {
+    var gone = [id].concat(descendants(state, id));
+    gone.forEach(function (x) { delete state.pages[x]; });
+    state.order = state.order.filter(function (x) { return gone.indexOf(x) < 0; });
+    if (gone.indexOf(state.currentId) >= 0) state.currentId = null;
+  }
+
+  function movePage(state, id, parentId) {
+    var p = state.pages[id];
+    parentId = parentId || null;
+    if (!p || parentId === id || descendants(state, id).indexOf(parentId) >= 0) return false;
+    if (parentId && !isLive(state, parentId)) return false;
+    p.parentId = parentId;
+    return true;
+  }
+
+  function cloneBlocks(blocks) {
+    return blocks.map(function (b) {
+      var copy = Object.assign({}, b);
+      copy.id = uid();
+      return copy;
+    });
+  }
+
+  function duplicatePage(state, id, parentId) {
+    var source = state.pages[id];
+    if (!source) return null;
+    var kids = children(state, id);
+    var top = parentId === undefined;
+    var copy = createPage(state, top ? source.parentId : parentId, {
+      title: top ? (source.title || 'بلا عنوان') + ' (نسخة)' : source.title,
+      icon: source.icon, blocks: cloneBlocks(source.blocks)
+    });
+    kids.forEach(function (kid) {
+      var kidCopy = duplicatePage(state, kid.id, copy.id);
+      copy.blocks.forEach(function (b) { if (b.type === 'page' && b.pageId === kid.id) b.pageId = kidCopy.id; });
+    });
+    return copy;
+  }
+
+  /* ---------- الكتل ---------- */
+
+  /* الكتلة وما يتبعها من كتل أعمق منها. */
+  function rangeEnd(blocks, index) {
+    var end = index + 1;
+    while (end < blocks.length && blocks[end].indent > blocks[index].indent) end++;
+    return end;
+  }
+
+  function moveRange(blocks, from, to) {
+    var end = rangeEnd(blocks, from);
+    if (to >= from && to <= end) return blocks.slice();
+    var moved = blocks.slice(from, end);
+    var rest = blocks.slice(0, from).concat(blocks.slice(end));
+    var at = to > from ? to - moved.length : to;
+    return rest.slice(0, at).concat(moved, rest.slice(at));
+  }
+
+  function visibleBlocks(blocks) {
+    var out = [];
+    var hideDeeper = null;
+    blocks.forEach(function (b) {
+      if (hideDeeper !== null) {
+        if (b.indent > hideDeeper) return;
+        hideDeeper = null;
+      }
+      out.push(b);
+      if (b.type === 'toggle' && !b.open) hideDeeper = b.indent;
+    });
+    return out;
+  }
+
+  function listNumber(blocks, index) {
+    var n = 1;
+    var level = blocks[index].indent;
+    for (var i = index - 1; i >= 0; i--) {
+      if (blocks[i].indent > level) continue;
+      if (blocks[i].indent < level || blocks[i].type !== 'number') break;
+      n++;
+    }
+    return n;
+  }
+
+  var SHORTCUTS = [
+    [/^###\s$/, 'h3'], [/^##\s$/, 'h2'], [/^#\s$/, 'h1'], [/^[-*]\s$/, 'bullet'], [/^1[.)]\s$/, 'number'],
+    [/^\[\s?\]\s$/, 'todo'], [/^>\s$/, 'toggle'], [/^"\s$/, 'quote'], [/^```$/, 'code'], [/^---$/, 'divider']
+  ];
+
+  function shortcutFor(textBeforeCaret) {
+    var s = textBeforeCaret.replace(/ /g, ' ');
+    for (var i = 0; i < SHORTCUTS.length; i++) if (SHORTCUTS[i][0].test(s)) return SHORTCUTS[i][1];
+    return null;
+  }
+
+  /* ---------- Markdown ---------- */
+
+  function inlineMarkdown(text) {
+    var codes = [];
+    var s = escapeHtml(text).replace(/`([^`]+)`/g, function (_, c) {
+      codes.push(c);
+      return '\u0001' + (codes.length - 1) + '\u0001';
+    });
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+      .replace(/~~([^~]+)~~/g, '<s>$1</s>');
+    return s.replace(/\u0001(\d+)\u0001/g, function (_, i) { return '<code>' + codes[i] + '</code>'; });
+  }
+
+  function markdownToBlocks(md) {
+    var lines = String(md).replace(/\r\n?/g, '\n').split('\n');
+    var blocks = [];
+    var code = null;
+    lines.forEach(function (line) {
+      if (code !== null) {
+        if (/^\s*```/.test(line)) {
+          blocks.push(newBlock('code', { html: escapeHtml(code.join('\n')) }));
+          code = null;
+        } else code.push(line);
+        return;
+      }
+      if (/^\s*```/.test(line)) { code = []; return; }
+      if (!line.trim()) return;
+      var indent = Math.min(MAX_INDENT, Math.floor(line.match(/^\s*/)[0].replace(/\t/g, '  ').length / 2));
+      var s = line.trim();
+      var m;
+      var add = function (type, content, extra) {
+        blocks.push(newBlock(type, Object.assign({ html: inlineMarkdown(content), indent: indent }, extra)));
+      };
+      if (/^(---|\*\*\*|___)$/.test(s)) blocks.push(newBlock('divider'));
+      else if ((m = s.match(/^(#{1,6})\s+(.*)$/))) add('h' + Math.min(3, m[1].length), m[2]);
+      else if ((m = s.match(/^(?:[-*+]\s+)?\[([ xX]?)\]\s+(.*)$/))) add('todo', m[2], { checked: /x/i.test(m[1]) });
+      else if ((m = s.match(/^[-*+•]\s+(.*)$/))) add('bullet', m[1]);
+      else if ((m = s.match(/^\d+[.)]\s+(.*)$/))) add('number', m[1]);
+      else if ((m = s.match(/^>\s?(.*)$/))) add('quote', m[1]);
+      else add('text', s);
+    });
+    if (code !== null) blocks.push(newBlock('code', { html: escapeHtml(code.join('\n')) }));
+    return blocks;
+  }
+
+  function inlineToMarkdown(html) {
+    var s = String(html || '')
+      .replace(/<code>([\s\S]*?)<\/code>/g, '`$1`')
+      .replace(/<b>([\s\S]*?)<\/b>/g, '**$1**')
+      .replace(/<i>([\s\S]*?)<\/i>/g, '*$1*')
+      .replace(/<s>([\s\S]*?)<\/s>/g, '~~$1~~')
+      .replace(/<a href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, '[$2]($1)');
+    return textOf(s);
+  }
+
+  function blocksToMarkdown(blocks, titleOf) {
+    return blocks.map(function (b, i) {
+      var pad = new Array(b.indent + 1).join('  ');
+      var text = inlineToMarkdown(b.html);
+      switch (b.type) {
+        case 'h1': return '# ' + text;
+        case 'h2': return '## ' + text;
+        case 'h3': return '### ' + text;
+        case 'bullet': case 'toggle': return pad + '- ' + text;
+        case 'number': return pad + listNumber(blocks, i) + '. ' + text;
+        case 'todo': return pad + '- [' + (b.checked ? 'x' : ' ') + '] ' + text;
+        case 'quote': case 'callout': return pad + '> ' + text;
+        case 'code': return '```\n' + textOf(b.html) + '\n```';
+        case 'divider': return '---';
+        case 'page': return pad + '📄 ' + ((titleOf && titleOf(b.pageId)) || 'صفحة');
+        default: return pad + text;
+      }
+    }).join('\n\n');
+  }
+
+  /* ---------- البحث ---------- */
+
+  function fold(s) {
+    return String(s).toLowerCase()
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  }
+
+  function search(state, query) {
+    var q = fold(query.trim());
+    var live = state.order.filter(function (id) { return isLive(state, id); }).map(function (id) { return state.pages[id]; });
+    if (!q) return live.sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, 8)
+      .map(function (p) { return { page: p, snippet: '' }; });
+    var out = [];
+    live.forEach(function (p) {
+      var inTitle = fold(p.title).indexOf(q) >= 0;
+      var hit = p.blocks.map(function (b) { return textOf(b.html); }).filter(function (t) { return fold(t).indexOf(q) >= 0; })[0];
+      if (inTitle || hit) out.push({ page: p, snippet: (hit || '').slice(0, 90), rank: inTitle ? 0 : 1 });
+    });
+    return out.sort(function (a, b) { return a.rank - b.rank; });
+  }
+
+  function stats(blocks) {
+    var text = blocks.map(function (b) { return textOf(b.html); }).join(' ').trim();
+    return { words: text ? text.split(/\s+/).length : 0, chars: text.replace(/\n/g, '').length };
+  }
+
+  /* ---------- التحقق من البيانات المحفوظة أو المستوردة ---------- */
+
+  function normalize(raw, clean) {
+    var state = defaultState();
+    if (!raw || typeof raw !== 'object' || !raw.pages || typeof raw.pages !== 'object') return state;
+    clean = clean || function (h) { return h; };
+    var safeId = function (v) { return typeof v === 'string' && /^[a-z0-9]{1,40}$/i.test(v) ? v : ''; };
+    var ids = Array.isArray(raw.order) ? raw.order.slice() : [];
+    Object.keys(raw.pages).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    ids.forEach(function (id) {
+      var p = Object.prototype.hasOwnProperty.call(raw.pages, id) ? raw.pages[id] : null;
+      if (!p || !safeId(id) || state.pages[id] || id === '__proto__') return;
+      var blocks = (Array.isArray(p.blocks) ? p.blocks : []).filter(Boolean).map(function (b) {
+        var out = newBlock(b.type, {
+          html: typeof b.html === 'string' ? clean(b.html, b.type) : '',
+          indent: Math.min(MAX_INDENT, Math.max(0, parseInt(b.indent, 10) || 0)),
+          color: COLORS.indexOf(b.color) >= 0 ? b.color : '',
+          checked: b.checked === true, open: b.open !== false, pageId: safeId(b.pageId)
+        });
+        if (safeId(b.id)) out.id = b.id;
+        return out;
+      });
+      state.pages[id] = {
+        id: id, parentId: safeId(p.parentId) || null,
+        title: typeof p.title === 'string' ? p.title.slice(0, 300) : '',
+        icon: typeof p.icon === 'string' && p.icon ? Array.from(p.icon).slice(0, 4).join('') : '📄',
+        blocks: blocks.length ? blocks : [newBlock('text')],
+        favorite: p.favorite === true, trashedAt: Number(p.trashedAt) || null,
+        createdAt: Number(p.createdAt) || Date.now(), updatedAt: Number(p.updatedAt) || Date.now()
+      };
+      state.order.push(id);
+    });
+    /* يقطع الآباء المفقودين والحلقات. */
+    state.order.forEach(function (id) {
+      var seen = {};
+      var p = state.pages[id];
+      seen[id] = true;
+      while (p.parentId) {
+        var parent = state.pages[p.parentId];
+        if (!parent || seen[parent.id]) { p.parentId = null; break; }
+        seen[parent.id] = true;
+        p = parent;
+      }
+    });
+    state.currentId = state.pages[raw.currentId] ? raw.currentId : null;
+    state.theme = raw.theme === 'dark' ? 'dark' : 'light';
+    if (typeof raw.model === 'string') state.model = raw.model;
+    return state;
+  }
+
+  /* ---------- التراجع ---------- */
+
+  function createHistory(limit) {
+    var past = [], future = [];
+    return {
+      push: function (snapshot) {
+        if (past[past.length - 1] === snapshot) return;
+        past.push(snapshot);
+        if (past.length > (limit || 100)) past.shift();
+        future = [];
+      },
+      undo: function (current) {
+        var prev = past.pop();
+        while (prev === current) prev = past.pop();
+        if (prev === undefined) return null;
+        future.push(current);
+        return prev;
+      },
+      redo: function (current) {
+        var next = future.pop();
+        if (next === undefined) return null;
+        past.push(current);
+        return next;
+      }
+    };
+  }
+
+  var api = {
+    TYPES: TYPES, COLORS: COLORS, MAX_INDENT: MAX_INDENT, uid: uid, escapeHtml: escapeHtml, textOf: textOf,
+    newBlock: newBlock, defaultState: defaultState, createPage: createPage, children: children,
+    descendants: descendants, breadcrumbs: breadcrumbs, isLive: isLive, trashPage: trashPage,
+    restorePage: restorePage, deleteForever: deleteForever, movePage: movePage, cloneBlocks: cloneBlocks,
+    duplicatePage: duplicatePage, rangeEnd: rangeEnd, moveRange: moveRange, visibleBlocks: visibleBlocks,
+    listNumber: listNumber, shortcutFor: shortcutFor, inlineMarkdown: inlineMarkdown,
+    markdownToBlocks: markdownToBlocks, blocksToMarkdown: blocksToMarkdown, fold: fold, search: search,
+    stats: stats, normalize: normalize, createHistory: createHistory
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Core = api;
+})(this);
