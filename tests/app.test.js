@@ -151,7 +151,7 @@ test('التراجع والإعادة', () => {
 const calls = [];
 const fake = {
   async *anthropic(args) { calls.push(args); yield { text: 'مر' }; yield { text: 'حبا' }; yield { note: 'ملاحظة' }; },
-  async *google() { throw new UserError('أضف المفتاح'); },
+  async *google() { throw new UserError('e_geminiMissing'); },
 };
 
 async function withServer(run) {
@@ -210,7 +210,7 @@ test('الرد يصل على دفعات، والخطأ يصل برسالته', (
   assert.equal(calls.at(-1).model, 'claude-sonnet-5-5');
   assert.match(calls.at(-1).prompt, /<material>\nنص\n<\/material>[\s\S]*لخّص/);
   const failed = await ask(port, { model: 'gemini-4-hydrogen', action: 'fix', text: 'نص' });
-  assert.deepEqual(JSON.parse(failed.body.trim()), { type: 'error', message: 'أضف المفتاح' });
+  assert.deepEqual(JSON.parse(failed.body.trim()), { type: 'error', code: 'e_geminiMissing' });
 }));
 
 test('buildPrompt لا يضيف الطلب إلا في السؤال الحر', () => {

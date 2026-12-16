@@ -31,7 +31,7 @@
   }
 
   function defaultState() {
-    return { version: 1, pages: {}, order: [], currentId: null, theme: 'light', model: 'claude-haiku-5-5' };
+    return { version: 1, pages: {}, order: [], currentId: null, theme: 'light', lang: 'en', model: 'claude-haiku-5-5' };
   }
 
   function createPage(state, parentId, data) {
@@ -122,7 +122,7 @@
     var kids = children(state, id);
     var top = parentId === undefined;
     var copy = createPage(state, top ? source.parentId : parentId, {
-      title: top ? (source.title || 'بلا عنوان') + ' (نسخة)' : source.title,
+      title: top ? (source.title || (state.lang === 'ar' ? 'بلا عنوان' : 'Untitled')) + (state.lang === 'ar' ? ' (نسخة)' : ' (copy)') : source.title,
       icon: source.icon, blocks: cloneBlocks(source.blocks)
     });
     kids.forEach(function (kid) {
@@ -243,7 +243,7 @@
     return textOf(s);
   }
 
-  function blocksToMarkdown(blocks, titleOf) {
+  function blocksToMarkdown(blocks, titleOf, pageWord) {
     return blocks.map(function (b, i) {
       var pad = new Array(b.indent + 1).join('  ');
       var text = inlineToMarkdown(b.html);
@@ -257,7 +257,7 @@
         case 'quote': case 'callout': return pad + '> ' + text;
         case 'code': return '```\n' + textOf(b.html) + '\n```';
         case 'divider': return '---';
-        case 'page': return pad + '📄 ' + ((titleOf && titleOf(b.pageId)) || 'صفحة');
+        case 'page': return pad + '📄 ' + ((titleOf && titleOf(b.pageId)) || pageWord || 'Page');
         default: return pad + text;
       }
     }).join('\n\n');
@@ -336,6 +336,7 @@
     });
     state.currentId = state.pages[raw.currentId] ? raw.currentId : null;
     state.theme = raw.theme === 'dark' ? 'dark' : 'light';
+    state.lang = raw.lang === 'ar' ? 'ar' : 'en';
     if (typeof raw.model === 'string') state.model = raw.model;
     return state;
   }

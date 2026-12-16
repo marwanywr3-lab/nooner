@@ -59,7 +59,7 @@ test('رفض Claude ومفتاح خاطئ يصلان برسالة مفهومة',
   reply = claudeReply('refusal');
   await assert.rejects(collect('anthropic', 'claude-haiku-5-5'), UserError);
   reply = () => Response.json({ type: 'error', error: { type: 'authentication_error', message: 'bad' } }, { status: 401 });
-  await assert.rejects(collect('anthropic', 'claude-haiku-5-5'), /بيانات دخول Claude/);
+  await assert.rejects(collect('anthropic', 'claude-haiku-5-5'), /e_claudeAuth/);
 });
 
 for (const model of ['gemini-3.8-flash', 'gemini-4-hydrogen']) {
@@ -79,5 +79,5 @@ for (const model of ['gemini-3.8-flash', 'gemini-4-hydrogen']) {
 
 test('خطأ Gemini يصل برقم الحالة', async () => {
   reply = () => Response.json({ error: { code: 400, message: 'bad key' } }, { status: 400 });
-  await assert.rejects(collect('google', 'gemini-3.8-flash'), /خطأ من Gemini \(400\)/);
+  await assert.rejects(collect('google', 'gemini-3.8-flash'), { message: 'e_gemini', status: 400 });
 });

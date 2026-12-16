@@ -38,7 +38,7 @@ async function readBody(req) {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new UserError('الطلب أكبر من المسموح.');
+    if (size > MAX_BODY) throw new UserError('e_badRequest');
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -53,19 +53,19 @@ function allowedRequest(req) {
 }
 
 async function ai(req, res, providers) {
-  if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'نوع غير مدعوم' });
+  if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'e_type' });
   let input;
   try {
     input = await readBody(req);
   } catch {
-    return send(res, 400, { error: 'طلب غير صالح أو كبير جدًا' });
+    return send(res, 400, { error: 'e_badRequest' });
   }
   const { model, action, instruction = '', text } = input ?? {};
-  if (!Object.hasOwn(MODELS, model)) return send(res, 400, { error: 'نموذج غير مسموح' });
-  if (!Object.hasOwn(ACTIONS, action)) return send(res, 400, { error: 'إجراء غير معروف' });
-  if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) return send(res, 400, { error: 'النص فارغ أو طويل جدًا' });
+  if (!Object.hasOwn(MODELS, model)) return send(res, 400, { error: 'e_model' });
+  if (!Object.hasOwn(ACTIONS, action)) return send(res, 400, { error: 'e_action' });
+  if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) return send(res, 400, { error: 'e_text' });
   if (typeof instruction !== 'string' || instruction.length > 4000 || (action === 'ask' && !instruction.trim())) {
-    return send(res, 400, { error: 'الطلب فارغ أو طويل جدًا' });
+    return send(res, 400, { error: 'e_instruction' });
   }
 
   const controller = new AbortController();
@@ -86,7 +86,7 @@ async function ai(req, res, providers) {
     if (!controller.signal.aborted) {
       // لا تُطبع تفاصيل الخطأ كاملة: قد تحوي نص المستخدم.
       if (!(error instanceof UserError)) console.error('AI error:', error.name);
-      write({ type: 'error', message: error instanceof UserError ? error.message : 'حدث خطأ غير متوقع.' });
+      write(error instanceof UserError ? { type: 'error', code: error.message, status: error.status } : { type: 'error', code: 'e_unexpected' });
     }
   }
   res.end();
@@ -95,20 +95,20 @@ async function ai(req, res, providers) {
 export function createServer({ providers = realProviders, status = realStatus } = {}) {
   return http.createServer(async (req, res) => {
     try {
-      if (!allowedRequest(req)) return send(res, 403, { error: 'مرفوض' });
+      if (!allowedRequest(req)) return send(res, 403, { error: 'e_forbidden' });
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname === '/api/status' && req.method === 'GET') return send(res, 200, await status());
       if (url.pathname === '/api/ai' && req.method === 'POST') return await ai(req, res, providers);
-      if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
+      if (req.method !== 'GET') return send(res, 405, { error: 'e_forbidden' });
       const name = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).slice(1);
       const file = path.resolve(publicDir, name);
       const type = TYPES[path.extname(file)];
-      if (!type || !file.startsWith(publicDir + path.sep)) return send(res, 404, { error: 'غير موجود' });
+      if (!type || !file.startsWith(publicDir + path.sep)) return send(res, 404, { error: 'not found' });
       const data = await readFile(file);
       res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       res.end(data);
     } catch (error) {
-      if (!res.headersSent) send(res, error.code === 'ENOENT' ? 404 : 400, { error: 'غير موجود' });
+      if (!res.headersSent) send(res, error.code === 'ENOENT' ? 404 : 400, { error: 'not found' });
       else res.end();
     }
   });
@@ -117,5 +117,5 @@ export function createServer({ providers = realProviders, status = realStatus } 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try { process.loadEnvFile(path.join(root, '.env')); } catch { /* لا يوجد ملف .env */ }
   const port = Number(process.env.PORT) || 4180;
-  createServer().listen(port, '127.0.0.1', () => console.log(`دفتر يعمل على http://localhost:${port}`));
+  createServer().listen(port, '127.0.0.1', () => console.log(`nooner is running at http://localhost:${port}`));
 }

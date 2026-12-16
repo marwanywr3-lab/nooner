@@ -12,13 +12,19 @@ export const MODELS = {
   'gemini-4-hydrogen': 'google',
 };
 
-export class UserError extends Error {}
+/* رسالة الخطأ رمز تترجمه الواجهة. */
+export class UserError extends Error {
+  constructor(code, status) {
+    super(code);
+    this.status = status;
+  }
+}
 
 async function load(name) {
   try {
     return await import(name);
   } catch (error) {
-    if (error.code === 'ERR_MODULE_NOT_FOUND') throw new UserError('مكتبة المزود غير مثبتة. شغّل: npm install');
+    if (error.code === 'ERR_MODULE_NOT_FOUND') throw new UserError('e_noSdk');
     throw error;
   }
 }
@@ -43,16 +49,16 @@ async function* anthropic({ model, system, prompt, signal }) {
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') yield { text: event.delta.text };
     }
     const message = await stream.finalMessage();
-    if (message.stop_reason === 'refusal') throw new UserError('رفض النموذج هذا الطلب.');
-    if (message.stop_reason === 'max_tokens') yield { note: 'الرد طويل وانقطع عند الحد الأقصى.' };
+    if (message.stop_reason === 'refusal') throw new UserError('e_refusal');
+    if (message.stop_reason === 'max_tokens') yield { note: 'truncated' };
   } catch (error) {
     if (error instanceof UserError) throw error;
-    if (error instanceof Anthropic.AuthenticationError) throw new UserError('بيانات دخول Claude غير صحيحة.');
-    if (error instanceof Anthropic.RateLimitError) throw new UserError('تجاوزت حد الطلبات. انتظر قليلًا.');
-    if (error instanceof Anthropic.APIConnectionError) throw new UserError('تعذّر الاتصال بـ Claude.');
-    if (error instanceof Anthropic.APIError) throw new UserError(`خطأ من Claude (${error.status ?? 'غير معروف'}).`);
+    if (error instanceof Anthropic.AuthenticationError) throw new UserError('e_claudeAuth');
+    if (error instanceof Anthropic.RateLimitError) throw new UserError('e_claudeRate');
+    if (error instanceof Anthropic.APIConnectionError) throw new UserError('e_claudeConnect');
+    if (error instanceof Anthropic.APIError) throw new UserError('e_claude', error.status ?? '?');
     if (/authentication|api[_ ]?key/i.test(error.message)) {
-      throw new UserError('لم تُضبط بيانات دخول Claude. استخدم ant auth login أو ANTHROPIC_API_KEY.');
+      throw new UserError('e_claudeMissing');
     }
     throw error;
   }
@@ -60,7 +66,7 @@ async function* anthropic({ model, system, prompt, signal }) {
 
 async function* google({ model, system, prompt, signal }) {
   const { GoogleGenAI } = await load('@google/genai');
-  if (!process.env.GEMINI_API_KEY) throw new UserError('أضف GEMINI_API_KEY في ملف .env ثم أعد تشغيل الخادم.');
+  if (!process.env.GEMINI_API_KEY) throw new UserError('e_geminiMissing');
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const stream = await ai.interactions.create({
@@ -72,13 +78,13 @@ async function* google({ model, system, prompt, signal }) {
     });
     for await (const event of stream) {
       if (signal.aborted) return;
-      if (event.event_type === 'error') throw new UserError('خطأ من Gemini أثناء الرد.');
+      if (event.event_type === 'error') throw new UserError('e_geminiStream');
       if (event.event_type === 'step.delta' && event.delta.type === 'text') yield { text: event.delta.text };
     }
   } catch (error) {
     if (error instanceof UserError) throw error;
-    if (error.status === 429) throw new UserError('تجاوزت حد الطلبات في Gemini. انتظر قليلًا.');
-    if (error.status) throw new UserError(`خطأ من Gemini (${error.status}). تحقق من المفتاح والنموذج.`);
+    if (error.status === 429) throw new UserError('e_geminiRate');
+    if (error.status) throw new UserError('e_gemini', error.status);
     throw error;
   }
 }

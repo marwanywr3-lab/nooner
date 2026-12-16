@@ -3,7 +3,8 @@
   'use strict';
 
   var C = window.Core;
-  var D = window.Daftar;
+  var D = window.Nooner;
+  var t = window.I18n.t;
   var $ = function (s) { return document.querySelector(s); };
   var MAX_CHARS = 100000;
 
@@ -11,6 +12,7 @@
   var job = null;     // الطلب الجاري
   var result = null;  // { text, pageId, blockId, selection, range, scopeIds }
   var status = null;
+  var hosted = false;   // رابط ويب بلا خادم
 
   function block() {
     var i = target.blockId ? D.indexOf(target.blockId) : -1;
@@ -18,38 +20,36 @@
   }
 
   function scope() {
-    if (target.selection) return { label: 'النص المظلّل', text: target.selection, ids: [] };
+    if (target.selection) return { label: t('scopeSelection'), text: target.selection, ids: [] };
     var b = block();
     if (b && C.textOf(b.html).trim()) {
       var list = D.current().blocks;
       var i = D.indexOf(b.id);
       var part = list.slice(i, C.rangeEnd(list, i));
-      return { label: 'الكتلة المختارة', text: C.blocksToMarkdown(part), ids: part.map(function (x) { return x.id; }) };
+      return { label: t('scopeBlock'), text: C.blocksToMarkdown(part), ids: part.map(function (x) { return x.id; }) };
     }
     /* دون العنوان وروابط الصفحات الفرعية، حتى لا يكررها «استبدل». */
     var all = D.current().blocks.filter(function (x) { return x.type !== 'page'; });
-    return { label: 'الصفحة كاملة', text: C.blocksToMarkdown(all), ids: all.map(function (x) { return x.id; }) };
+    return { label: t('scopePage'), text: C.blocksToMarkdown(all), ids: all.map(function (x) { return x.id; }) };
   }
 
   function show() {
-    $('#aiScope').textContent = 'يعمل على: ' + scope().label;
+    $('#aiScope').textContent = t('worksOn') + scope().label;
     var provider = $('#aiModel').value.indexOf('claude') === 0 ? 'anthropic' : 'google';
     var note = $('#aiSetup');
     var message = '';
-    if (location.protocol === 'file:') message = 'شغّل الخادم أولًا بالأمر: node server.js';
-    else if (status && !status[provider].sdk) message = 'مكتبة المزود غير مثبتة. داخل مجلد daftar شغّل: npm install';
-    else if (status && !status[provider].key) {
-      message = provider === 'google'
-        ? 'أضف GEMINI_API_KEY في ملف .env ثم أعد تشغيل الخادم.'
-        : 'سجّل الدخول بالأمر ant auth login، أو أضف ANTHROPIC_API_KEY في ملف .env ثم أعد تشغيل الخادم.';
-    }
+    if (hosted) message = t('hosted');
+    else if (status && !status[provider].sdk) message = t('noSdk');
+    else if (status && !status[provider].key) message = t(provider === 'google' ? 'needGemini' : 'needClaude');
+    document.querySelectorAll('[data-ai], #aiForm button').forEach(function (b) { b.disabled = hosted; });
     note.textContent = message;
     note.hidden = !message;
   }
 
   function refreshStatus() {
-    if (location.protocol === 'file:') { show(); return; }
-    fetch('/api/status').then(function (r) { return r.json(); }).then(function (s) { status = s; show(); }).catch(function () { show(); });
+    fetch('api/status').then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (s) { status = s; hosted = false; show(); })
+      .catch(function () { hosted = true; show(); });
   }
 
   function open(detail) {
@@ -70,10 +70,11 @@
   }
 
   function run(action, instruction) {
+    if (hosted) return;
     if (job) job.abort();
     var s = scope();
-    if (!s.text.trim()) { D.toast('لا يوجد نص للعمل عليه'); return; }
-    if (s.text.length > MAX_CHARS) { D.toast('النص طويل جدًا. ظلّل جزءًا منه.'); return; }
+    if (!s.text.trim()) { D.toast(t('noText')); return; }
+    if (s.text.length > MAX_CHARS) { D.toast(t('tooLong')); return; }
     var output = $('#aiOutput');
     var controller = new AbortController();
     job = controller;
@@ -82,27 +83,27 @@
       scopeIds: s.ids, replaceable: action === 'improve' || action === 'fix' || action === 'translate'
     };
     var mine = result;
-    output.textContent = 'يفكّر…';
+    output.textContent = t('thinking');
     buttons(true);
 
     var handle = function (line) {
       if (!line.trim()) return;
       var event = JSON.parse(line);
       if (event.type === 'delta') { mine.text += event.text; output.textContent = mine.text; }
-      else if (event.type === 'error') throw new Error(event.message);
+      else if (event.type === 'error') throw new Error(t(event.code, event));
       else if (event.type === 'done') {
         mine.finished = true;
-        if (event.note) D.toast(event.note);
+        if (event.note) D.toast(t(event.note));
       }
     };
 
-    fetch('/api/ai', {
+    fetch('api/ai', {
       method: 'POST', signal: controller.signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: $('#aiModel').value, action: action, instruction: instruction || '', text: s.text })
     }).then(function (response) {
       if (!response.ok) {
-        return response.json().catch(function () { return {}; }).then(function (body) { throw new Error(body.error || 'تعذّر الطلب'); });
+        return response.json().catch(function () { return {}; }).then(function (body) { throw new Error(t(body.error || 'failed')); });
       }
       var reader = response.body.getReader();
       var decoder = new TextDecoder();
@@ -115,7 +116,7 @@
           lines.forEach(handle);
           if (!chunk.done) return pump();
           handle(buffer);
-          if (!mine.finished) throw new Error('انقطع الرد قبل اكتماله');
+          if (!mine.finished) throw new Error(t('cutOff'));
         });
       };
       return pump();
@@ -123,25 +124,25 @@
       if (job !== controller) return;
       mine.replaceable = false;
       if (error.name === 'AbortError') return;
-      output.textContent = (mine.text ? mine.text + '\n\n' : '') + '⚠️ ' + (error.message === 'Failed to fetch' ? 'الخادم لا يستجيب' : error.message);
+      output.textContent = (mine.text ? mine.text + '\n\n' : '') + '⚠️ ' + (error.message === 'Failed to fetch' ? t('serverDown') : error.message);
     }).then(function () {
       if (job !== controller) return;
       job = null;
-      if (!mine.text && output.textContent === 'يفكّر…') output.textContent = '';
+      if (!mine.text && output.textContent === t('thinking')) output.textContent = '';
       buttons(false);
     });
   }
 
   function samePage() {
     if (result.pageId === D.current().id) return true;
-    D.toast('ارجع إلى الصفحة التي طلبت منها أولًا');
+    D.toast(t('goBack'));
     return false;
   }
 
   $('#aiInsert').addEventListener('click', function () {
     if (!samePage()) return;
     D.apply(C.markdownToBlocks(result.text), result.blockId);
-    D.toast('أُدرج. Ctrl+Z للتراجع');
+    D.toast(t('inserted'));
   });
 
   $('#aiReplace').addEventListener('click', function () {
@@ -152,7 +153,7 @@
       var range = result.range;
       var node = range && range.startContainer.isConnected ? range.startContainer : null;
       var content = node && (node.nodeType === 1 ? node : node.parentElement).closest('.content');
-      if (!content || range.toString() !== result.selection) { D.toast('تغيّر النص منذ الطلب. استخدم الإدراج.'); return; }
+      if (!content || range.toString() !== result.selection) { D.toast(t('changed')); return; }
       var holder = document.createElement('span');
       holder.innerHTML = D.sanitize(C.inlineMarkdown(result.text.trim()).replace(/\n/g, '<br>'));
       var copy = range.cloneRange();
@@ -164,11 +165,11 @@
     }
     result = null;
     buttons(false);
-    D.toast('استُبدل. Ctrl+Z للتراجع');
+    D.toast(t('replaced'));
   });
 
   $('#aiCopy').addEventListener('click', function () {
-    navigator.clipboard.writeText(result.text).then(function () { D.toast('نُسخ'); }, function () { D.toast('تعذّر النسخ'); });
+    navigator.clipboard.writeText(result.text).then(function () { D.toast(t('copied')); }, function () { D.toast(t('copyFailed')); });
   });
   $('#aiStop').addEventListener('click', function () {
     if (!job) return;
@@ -190,8 +191,8 @@
   $('#aiModel').addEventListener('change', function () { D.state().model = this.value; D.save(); show(); });
   $('#aiBtn').addEventListener('click', function () { if ($('#ai').hidden) open(); else $('#ai').hidden = true; });
   $('#aiClose').addEventListener('click', function () { $('#ai').hidden = true; });
-  document.addEventListener('daftar:ai', function (e) { open(e.detail); });
-  document.addEventListener('daftar:page', function () {
+  document.addEventListener('nooner:ai', function (e) { open(e.detail); });
+  document.addEventListener('nooner:page', function () {
     target = { blockId: null, selection: '', range: null };
     if (!$('#ai').hidden) show();
   });

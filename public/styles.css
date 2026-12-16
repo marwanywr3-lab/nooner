@@ -51,9 +51,11 @@ kbd { font-size: .7rem; color: var(--muted); border: 1px solid var(--border); bo
 .block .marker { flex: none; min-width: 22px; text-align: center; user-select: none; }
 .block .content { flex: 1; min-width: 0; outline: none; overflow-wrap: anywhere; white-space: pre-wrap; text-align: start; }
 /* السطر الفارغ يبدأ من اليمين؛ dir="auto" يجعله يسارًا. */
-#title:empty, .block:not([data-type="code"]) .content:empty { direction: rtl; }
+html[dir="rtl"] #title:empty, html[dir="rtl"] .block:not([data-type="code"]) .content:empty { direction: rtl; }
 /* في القوائم يبقى النص ملاصقًا لعلامته حتى لو كان إنجليزيًا. */
-.block:is([data-type="bullet"], [data-type="number"], [data-type="todo"], [data-type="toggle"]) .content { text-align: right; }
+html[dir="rtl"] .block:is([data-type="bullet"], [data-type="number"], [data-type="todo"], [data-type="toggle"]) .content { text-align: right; }
+html[dir="ltr"] .block:is([data-type="bullet"], [data-type="number"], [data-type="todo"], [data-type="toggle"]) .content { text-align: left; }
+.lang { padding: 2px 8px; font-size: .85rem; border: 1px solid var(--border-input); }
 .content a { color: var(--accent); }
 .content code { background: var(--soft); border-radius: 4px; padding: 0 4px; font-family: Consolas, monospace; direction: ltr; unicode-bidi: embed; }
 .block[data-type="h1"] .content { font-size: 1.8rem; font-weight: 700; margin-top: 14px; }
