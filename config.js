@@ -3,5 +3,5 @@
    syncUrl:  عنوان خادم المزامنة، مثل https://sync.nooner.marwanbarbood.com */
 window.NOONER_CONFIG = {
   clerkKey: 'pk_live_Y2xlcmsubWFyd2FuYmFyYm9vZC5jb20k',
-  syncUrl: ''
+  syncUrl: 'https://nooner-sync.barboodmarwan.workers.dev'
 };
