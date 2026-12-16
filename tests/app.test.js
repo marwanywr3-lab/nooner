@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import C from '../public/js/core.js';
-import { createServer, buildPrompt } from '../server.js';
-import { UserError, MODELS } from '../server/providers.js';
+import { createServer } from '../server.js';
 
 function tree() {
   const s = C.defaultState();
@@ -133,7 +132,7 @@ test('إصلاح البيانات التالفة', () => {
   assert.equal(s.pages.aaa.blocks[0].color, '');
   assert.equal(s.pages.bbb.blocks.length, 1);
   assert.equal(s.currentId, null);
-  assert.equal(s.theme, 'light');
+  assert.equal(s.theme, 'dark');
 });
 
 test('التراجع والإعادة', () => {
@@ -146,73 +145,31 @@ test('التراجع والإعادة', () => {
   assert.equal(h.redo('1'), '2');
 });
 
-/* ---------- الخادم: مزودون وهميون، لا طلبات حقيقية ---------- */
+test('النسخة السابقة تنتقل: الأيقونات من الرموز إلى الأسماء، والمظهر داكن', () => {
+  const s = C.normalize({ version: 1, theme: 'light', order: ['aaa', 'bbb'], pages: { aaa: { icon: '📚' }, bbb: { icon: 'x"><img>' } } });
+  assert.equal(s.pages.aaa.icon, 'book-open');
+  assert.equal(s.pages.bbb.icon, 'file');
+  assert.equal(s.theme, 'dark');
+  assert.equal(C.normalize({ version: 2, theme: 'light', pages: {} }).theme, 'light');
+});
 
-const calls = [];
-const fake = {
-  async *anthropic(args) { calls.push(args); yield { text: 'مر' }; yield { text: 'حبا' }; yield { note: 'ملاحظة' }; },
-  async *google() { throw new UserError('e_geminiMissing'); },
-};
+test('التبويبات المحفوظة تُنظف', () => {
+  const s = C.normalize({ version: 2, order: ['aaa'], pages: { aaa: {} }, tabs: ['aaa', 'aaa', 'zzz', 5, '__proto__'], flags: { backedUp: 'yes', hideStart: true } });
+  assert.deepEqual(s.tabs, ['aaa']);
+  assert.deepEqual(s.flags, { backedUp: false, hideStart: true });
+});
 
-async function withServer(run) {
-  const server = createServer({ providers: fake, status: async () => ({ ok: true }) });
+test('الخادم يقدّم الملفات العامة فقط', async () => {
+  const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  try { await run(server.address().port); } finally { server.closeAllConnections(); server.close(); }
-}
-
-function request(port, path, { method = 'GET', headers = {}, body } = {}) {
-  return new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port, path, method, headers }, (res) => {
-      let data = '';
-      res.setEncoding('utf8');
-      res.on('data', (d) => { data += d; });
-      res.on('end', () => resolve({ status: res.statusCode, body: data }));
-    });
-    req.on('error', reject);
-    req.end(body);
+  const get = (path) => new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: server.address().port, path }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject);
   });
-}
-
-const ask = (port, data, headers) => request(port, '/api/ai', {
-  method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data),
-});
-
-test('النماذج الأربعة المطلوبة فقط', () => {
-  assert.deepEqual(Object.keys(MODELS), ['claude-haiku-5-5', 'claude-sonnet-5-5', 'gemini-3.8-flash', 'gemini-4-hydrogen']);
-});
-
-test('الخادم يقدّم الملفات العامة فقط', () => withServer(async (port) => {
-  assert.equal((await request(port, '/')).status, 200);
-  assert.equal((await request(port, '/js/core.js')).status, 200);
-  for (const path of ['/.env', '/server.js', '/package.json', '/js/package.json', '/..%2fserver.js', '/..%5cserver.js', '/%E0%A4%A']) {
-    assert.ok((await request(port, path)).status >= 400, path);
-  }
-}));
-
-test('الخادم يرفض المواقع الأخرى', () => withServer(async (port) => {
-  const good = { model: 'claude-haiku-5-5', action: 'fix', text: 'نص' };
-  assert.equal((await ask(port, good, { Origin: 'https://evil.example' })).status, 403);
-  assert.equal((await ask(port, good, { Host: 'evil.example' })).status, 403);
-  assert.equal((await ask(port, good, { 'Content-Type': 'text/plain' })).status, 415);
-}));
-
-test('الخادم يتحقق من الطلب', () => withServer(async (port) => {
-  const good = { model: 'claude-haiku-5-5', action: 'fix', text: 'نص' };
-  const bad = [{ model: 'claude-opus-5-5' }, { model: '__proto__' }, { action: 'toString' }, { text: '' }, { text: 'x'.repeat(100_001) }, { action: 'ask' }];
-  for (const change of bad) assert.equal((await ask(port, { ...good, ...change })).status, 400, JSON.stringify(change).slice(0, 60));
-}));
-
-test('الرد يصل على دفعات، والخطأ يصل برسالته', () => withServer(async (port) => {
-  const ok = await ask(port, { model: 'claude-sonnet-5-5', action: 'ask', instruction: 'لخّص', text: 'نص' });
-  const events = ok.body.trim().split('\n').map(JSON.parse);
-  assert.deepEqual(events.map((e) => e.type), ['delta', 'delta', 'done']);
-  assert.equal(events[2].note, 'ملاحظة');
-  assert.equal(calls.at(-1).model, 'claude-sonnet-5-5');
-  assert.match(calls.at(-1).prompt, /<material>\nنص\n<\/material>[\s\S]*لخّص/);
-  const failed = await ask(port, { model: 'gemini-4-hydrogen', action: 'fix', text: 'نص' });
-  assert.deepEqual(JSON.parse(failed.body.trim()), { type: 'error', code: 'e_geminiMissing' });
-}));
-
-test('buildPrompt لا يضيف الطلب إلا في السؤال الحر', () => {
-  assert.doesNotMatch(buildPrompt({ action: 'fix', instruction: 'سري', text: 'نص' }), /سري/);
+  try {
+    assert.equal(await get('/'), 200);
+    assert.equal(await get('/js/icons.js'), 200);
+    for (const path of ['/server.js', '/package.json', '/js/package.json', '/..%2fserver.js', '/..%5cserver.js', '/%E0%A4%A', '/api/status']) {
+      assert.ok(await get(path) >= 400, path);
+    }
+  } finally { server.closeAllConnections(); server.close(); }
 });

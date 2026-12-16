@@ -26,7 +26,7 @@ feature,area,priority,original,clone,notes
 قوالب,pages,could,yes,partial,ثلاثة قوالب
 تصدير Markdown,data,should,yes,yes,
 استيراد ونسخ احتياطي,data,should,yes,partial,نسخة JSON ولصق Markdown
-مساعد كتابة بالذكاء الاصطناعي,ai,should,yes,partial,لم يجرب مع النماذج الفعلية بعد
+مساعد كتابة بالذكاء الاصطناعي,ai,could,yes,skip,حُذف بطلب صاحب المشروع
 الوضع الليلي,ui,could,yes,yes,
 يعمل على الجوال,ui,should,yes,partial,لم يجرب على هاتف حقيقي
 قواعد البيانات وعروضها,databases,could,yes,skip,خارج النطاق بطلب صاحب المشروع
