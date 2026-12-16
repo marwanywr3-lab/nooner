@@ -6,7 +6,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'public');
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png'
+};
 
 export function createServer() {
   return http.createServer(async (req, res) => {
@@ -19,7 +22,7 @@ export function createServer() {
       const type = TYPES[path.extname(file)];
       if (!type || !file.startsWith(publicDir + path.sep)) return fail(404);
       const data = await readFile(file);
-      res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       res.end(data);
     } catch (error) {
       fail(error.code === 'ENOENT' ? 404 : 400);
