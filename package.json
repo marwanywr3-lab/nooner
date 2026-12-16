@@ -12,5 +12,8 @@
   "dependencies": {
     "@clerk/backend": "^3.39.1",
     "@clerk/clerk-js": "^6.50.5"
+  },
+  "devDependencies": {
+    "wrangler": "^4.174.0"
   }
 }

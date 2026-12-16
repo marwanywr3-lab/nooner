@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
-import { createSyncServer } from '../sync-server.js';
 import syncLib from '../public/js/sync.js';
+import { handleSync, SyncRoom } from '../worker/index.js';
 
 const { merge } = syncLib;
 
@@ -26,39 +23,44 @@ test('الدمج لا يترك مؤشرًا لصفحة غير موجودة', () 
   assert.equal(out.currentId, 'x');
 });
 
+/* تخزين وهمي يحاكي ctx.storage في Durable Object */
+function memoryStorage() {
+  const data = new Map();
+  return { get: async (k) => data.get(k), put: async (k, v) => { data.set(k, v); } };
+}
+
 test('خادم المزامنة: يرفض بلا رمز، ويحفظ ويكشف التعارض', async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'nooner-sync-'));
+  const rooms = new Map();
+  const roomFor = (userId) => {
+    if (!rooms.has(userId)) rooms.set(userId, new SyncRoom({ storage: memoryStorage() }));
+    return rooms.get(userId);
+  };
   const verify = async (token) => {
     if (token !== 'good') throw new Error('bad token');
     return { sub: 'user_abc123' };
   };
-  const server = createSyncServer({ secretKey: 'sk_test', dataDir: dir, verify, authorizedParties: ['https://nooner.example'] });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const base = `http://127.0.0.1:${server.address().port}/api/state`;
+  const opts = { verify, secretKey: 'sk_test', parties: ['https://nooner.example'], rooms: roomFor };
+  const call = (path, init = {}) => handleSync(
+    new Request(`https://sync.example${path}`, init), opts
+  );
   const auth = { Authorization: 'Bearer good', 'Content-Type': 'application/json' };
-  try {
-    assert.equal((await fetch(base)).status, 401);
-    assert.equal((await fetch(base, { headers: { Authorization: 'Bearer bad' } })).status, 401);
-    assert.equal((await fetch(base, { headers: auth })).status, 200);
+  const put = (headers, body) => call('/api/state', { method: 'PUT', headers, body: JSON.stringify(body) });
 
-    const put1 = await fetch(base, { method: 'PUT', headers: auth, body: JSON.stringify({ state: { pages: {} }, baseVersion: 0 }) });
-    assert.equal(put1.status, 200);
-    assert.equal((await put1.json()).version, 1);
+  assert.equal((await call('/api/state')).status, 401);
+  assert.equal((await call('/api/state', { headers: { Authorization: 'Bearer bad' } })).status, 401);
+  assert.equal((await call('/api/state', { headers: auth })).status, 200);
 
-    const stale = await fetch(base, { method: 'PUT', headers: auth, body: JSON.stringify({ state: { pages: { x: {} } }, baseVersion: 0 }) });
-    assert.equal(stale.status, 409);
-    const doc = await stale.json();
-    assert.equal(doc.version, 1);
-    assert.deepEqual(doc.state, { pages: {} });
+  const first = await put(auth, { state: { pages: {} }, baseVersion: 0 });
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).version, 1);
 
-    const bad = await fetch(base, { method: 'PUT', headers: auth, body: JSON.stringify({ state: [], baseVersion: 1 }) });
-    assert.equal(bad.status, 400);
+  const stale = await put(auth, { state: { pages: { x: {} } }, baseVersion: 0 });
+  assert.equal(stale.status, 409);
+  const doc = await stale.json();
+  assert.equal(doc.version, 1);
+  assert.deepEqual(doc.state, { pages: {} });
 
-    const blocked = await fetch(base, { headers: { ...auth, Origin: 'https://evil.example' } });
-    assert.equal(blocked.status, 403);
-  } finally {
-    server.closeAllConnections();
-    server.close();
-    await rm(dir, { recursive: true, force: true });
-  }
+  assert.equal((await put(auth, { state: [], baseVersion: 1 })).status, 400);
+  assert.equal((await call('/api/state', { headers: { ...auth, Origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await call('/nope', { headers: auth })).status, 404);
 });
