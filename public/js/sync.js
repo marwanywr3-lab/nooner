@@ -102,13 +102,24 @@
     else clerk.openSignIn({});
   });
 
-  var script = document.createElement('script');
-  script.async = true;
-  script.setAttribute('data-clerk-publishable-key', cfg.clerkKey);
-  script.src = 'vendor/clerk.browser.js';
-  script.onload = async function () {
+  function loadScript(src, attrs) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.async = true;
+      Object.keys(attrs || {}).forEach(function (k) { s.setAttribute(k, attrs[k]); });
+      s.onload = resolve;
+      s.onerror = reject;
+      s.src = src;
+      document.head.appendChild(s);
+    });
+  }
+
+  /* واجهة Clerk الجاهزة (نافذة الدخول وصفحة الحساب) تُحمَّل من ui.browser.js. */
+  loadScript('vendor/ui.browser.js').then(function () {
+    return loadScript('vendor/clerk.browser.js', { 'data-clerk-publishable-key': cfg.clerkKey });
+  }).then(async function () {
     clerk = root.Clerk;
-    await clerk.load({});
+    await clerk.load({ ui: { ui: root.__internal_ClerkUICtor } });
     show();
     clerk.addListener(function () {
       show();
@@ -116,8 +127,7 @@
       if (!clerk.user) { root.NoonerSync.started = false; version = null; lastJson = null; }
     });
     if (clerk.user) { root.NoonerSync.started = true; onSignedIn(); }
-  };
-  document.head.appendChild(script);
+  }).catch(function () { show(); });
 
   root.addEventListener('online', function () { root.NoonerSync.changed(); });
 })(typeof window !== 'undefined' ? window : globalThis);
