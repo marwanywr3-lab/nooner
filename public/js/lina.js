@@ -1,9 +1,9 @@
 /* LINA: مساعدة الذكاء الاصطناعي داخل nooner.
    زر عائم يفتح لوحة محادثة جانبية. تتذكر المحادثات السابقة (محفوظة على الجهاز) وتقرأ صفحاتك كسياق.
-   المفتاح على الـ Worker وليس هنا. الشعار: استبدل الملف icons/lina.svg بشعارك (أو غيّر LOGO). */
+   المفتاح على الـ Worker وليس هنا. الشعار: استبدل الملف icons/lina.png بشعارك (أو غيّر LOGO). */
 (function (root) {
   var KEY = 'nooner.lina.v1';
-  var LOGO = 'icons/lina.svg';
+  var LOGO = 'icons/lina.png';
   var SEND_LAST = 30;      /* عدد الرسائل المرسلة في كل طلب */
   var STORE_LAST = 200;    /* عدد الرسائل المحفوظة على الجهاز */
   var MAX_CONTEXT = 60000; /* حد سياق الصفحات، يطابق الـ Worker */
