@@ -83,7 +83,7 @@ const MAX_MESSAGE_CHARS = 4000;
 const MAX_CONTEXT_CHARS = 60000;
 
 const SYSTEM = 'أنتِ LINA، مساعدة مدمجة في تطبيق nooner لتدوين الملاحظات. أجيبي باللغة التي يكتب بها المستخدم. ' +
-  'لديك صفحات المستخدم السابقة كسياق، استخدميها عند الحاجة ولا تختلقي محتوى غير موجود فيها.';
+  'لديك صفحات المستخدم ومحادثاته السابقة معك كسياق، استخدميها عند الحاجة ولا تختلقي محتوى غير موجود فيها.';
 
 export async function handleAi(request, { verify, secretKey, parties, apiKey, fetchImpl = fetch }) {
   const origin = request.headers.get('Origin');
@@ -120,7 +120,7 @@ export async function handleAi(request, { verify, secretKey, parties, apiKey, fe
 
   const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] }));
   const payload = {
-    systemInstruction: { parts: [{ text: SYSTEM + (context ? '\n\nصفحات المستخدم:\n' + context : '') }] },
+    systemInstruction: { parts: [{ text: SYSTEM + (context ? '\n\nسياق المستخدم:\n' + context : '') }] },
     contents
   };
 

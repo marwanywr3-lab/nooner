@@ -133,6 +133,7 @@
       title: top ? (source.title || (state.lang === 'ar' ? 'بلا عنوان' : 'Untitled')) + (state.lang === 'ar' ? ' (نسخة)' : ' (copy)') : source.title,
       icon: source.icon, blocks: cloneBlocks(source.blocks)
     });
+    if (source.ink) copy.ink = JSON.parse(JSON.stringify(source.ink));
     kids.forEach(function (kid) {
       var kidCopy = duplicatePage(state, kid.id, copy.id);
       copy.blocks.forEach(function (b) { if (b.type === 'page' && b.pageId === kid.id) b.pageId = kidCopy.id; });
@@ -300,6 +301,33 @@
 
   /* ---------- التحقق من البيانات المحفوظة أو المستوردة ---------- */
 
+  /* الرسم الحر: مصفوفة خطوط، كل خط {t: أداة، c: لون، w: سماكة، p: [[x,y] أو [x,y,سماكة]]}. نتحقق ونحدّ الحجم. */
+  var INK_TOOLS = ['pen', 'pencil', 'marker', 'highlighter', 'brush'];
+  var MAX_STROKES = 3000, MAX_POINTS = 5000;
+
+  function cleanInk(value) {
+    if (!Array.isArray(value)) return null;
+    var out = [];
+    for (var i = 0; i < value.length && out.length < MAX_STROKES; i++) {
+      var s = value[i];
+      if (!s || typeof s !== 'object' || !Array.isArray(s.p)) continue;
+      var pts = [];
+      for (var j = 0; j < s.p.length && pts.length < MAX_POINTS; j++) {
+        var q = s.p[j];
+        if (!Array.isArray(q) || !Number.isFinite(q[0]) || !Number.isFinite(q[1])) continue;
+        pts.push(q.length > 2 && Number.isFinite(q[2]) ? [q[0], q[1], q[2]] : [q[0], q[1]]);
+      }
+      if (!pts.length) continue;
+      out.push({
+        t: INK_TOOLS.indexOf(s.t) >= 0 ? s.t : 'pen',
+        c: typeof s.c === 'string' && /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#f0efed',
+        w: Math.min(60, Math.max(0.5, Number(s.w) || 3)),
+        p: pts
+      });
+    }
+    return out.length ? out : null;
+  }
+
   function normalize(raw, clean) {
     var state = defaultState();
     if (!raw || typeof raw !== 'object' || !raw.pages || typeof raw.pages !== 'object') return state;
@@ -328,6 +356,8 @@
         favorite: p.favorite === true, trashedAt: Number(p.trashedAt) || null,
         createdAt: Number(p.createdAt) || Date.now(), updatedAt: Number(p.updatedAt) || Date.now()
       };
+      var ink = cleanInk(p.ink);
+      if (ink) state.pages[id].ink = ink;
       state.order.push(id);
     });
     /* يقطع الآباء المفقودين والحلقات. */

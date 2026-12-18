@@ -377,6 +377,7 @@
     renderHeader();
     renderTree();
     renderBlocks();
+    if (window.NoonerDraw) window.NoonerDraw.refresh();
   }
 
   function show(id, newTab) {
@@ -1262,7 +1263,7 @@
 
   window.Nooner = {
     state: function () { return state; },
-    current: current, sanitize: sanitize, saveNow: saveNow, moveBlock: moveBlock, undo: function () { step('undo'); },
+    current: current, sanitize: sanitize, saveNow: saveNow, touch: touch, moveBlock: moveBlock, undo: function () { step('undo'); },
     /* يستبدل الحالة بنسخة جاءت من المزامنة، ويحفظها محليًا دون إعادة إرسالها. */
     replace: function (next) {
       clearTimeout(saveTimer);
