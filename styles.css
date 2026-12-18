@@ -69,22 +69,6 @@ body.side-closed #sidebar { display: none; }
 #signOutBtn { display: block; width: calc(100% - 20px); margin: 0 10px 6px; height: 30px; border: 0; background: none; color: var(--muted); font-size: 13px; text-align: start; border-radius: 8px; cursor: pointer; }
 #signOutBtn:hover { background: var(--hover); color: var(--text); }
 #signOutBtn[hidden] { display: none; }
-#linaBtn { display: block; width: calc(100% - 20px); margin: 0 10px 6px; height: 30px; border: 1px solid var(--border-input); background: none; color: var(--text); font-weight: 600; border-radius: 8px; cursor: pointer; }
-#linaBtn:hover { background: var(--hover); }
-#linaPanel { position: fixed; inset-inline-end: 16px; bottom: 16px; width: min(360px, calc(100vw - 32px)); height: min(480px, 70vh); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border-input); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); z-index: 50; }
-#linaPanel[hidden] { display: none; }
-#linaPanel header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-#linaPanel header button { border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
-#linaLog { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.lina-msg { max-width: 85%; padding: 8px 10px; border-radius: 10px; white-space: pre-wrap; line-height: 1.6; }
-.lina-user { align-self: flex-end; background: var(--active); color: var(--text); }
-.lina-assistant { align-self: flex-start; background: var(--hover); color: var(--text); }
-.lina-error { align-self: center; color: var(--muted); font-size: 13px; }
-#linaStatus { min-height: 18px; padding: 0 12px; color: var(--muted); font-size: 12px; }
-#linaForm { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border); }
-#linaInput { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--border-input); border-radius: 8px; background: var(--bg); color: var(--text); }
-#linaSend { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--text); color: var(--bg); font-weight: 600; cursor: pointer; }
-#linaSend:disabled, #linaInput:disabled { opacity: .5; }
 #workspaceBtn { flex: 1; justify-content: flex-start; min-width: 0; height: 32px; padding: 0 8px; }
 
 /* ---------- التبويبات ورأس الصفحة ---------- */
@@ -234,3 +218,37 @@ dialog input { width: 100%; font-size: 16px; background: var(--bg); border: 1px 
   #toolbar button { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- LINA ---------- */
+#linaBtn { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 0 10px 6px; height: 30px; padding: 0 10px; border: 1px solid var(--border-input); background: none; color: var(--text); font-weight: 600; border-radius: 8px; cursor: pointer; }
+#linaBtn:hover { background: var(--hover); }
+.lina-logo { border-radius: 50%; flex: none; display: block; }
+.lina-fab { position: fixed; inset-inline-end: 20px; bottom: 20px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #ecebe8; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 40; transition: transform .15s; }
+.lina-fab:hover { transform: scale(1.06); }
+.lina-fab[hidden] { display: none; }
+#linaPanel { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; background: var(--bg); border-inline-start: 1px solid var(--border); z-index: 45; }
+#linaPanel[hidden] { display: none; }
+body.lina-open { padding-inline-end: 380px; }
+.lina-head { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; flex: none; }
+.lina-grow { flex: 1; }
+.lina-icon { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.lina-icon:hover { background: var(--hover); color: var(--text); }
+.lina-log { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+.lina-empty { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-bottom: 10px; }
+.lina-empty h2 { margin: 12px 0 8px; font-size: 18px; font-weight: 700; }
+.lina-suggest { border: 0; background: none; color: var(--text); font-size: 14px; padding: 6px 4px; border-radius: 6px; cursor: pointer; text-align: start; }
+.lina-suggest:hover { background: var(--hover); }
+.lina-msg { max-width: 88%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
+.lina-user { align-self: flex-end; background: var(--active); color: var(--text); }
+.lina-assistant { align-self: flex-start; color: var(--text); padding-inline: 4px; }
+.lina-error { align-self: center; color: var(--muted); font-size: 13px; }
+.lina-status { min-height: 16px; padding: 0 16px; color: var(--muted); font-size: 12px; flex: none; }
+.lina-form { display: flex; align-items: flex-end; gap: 8px; margin: 6px 12px 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--border-input); border-radius: 14px; background: var(--surface); flex: none; }
+.lina-form:focus-within { border-color: #5a5a5a; }
+.lina-input { flex: 1; min-width: 0; max-height: 140px; resize: none; border: 0; outline: 0; background: none; color: var(--text); font: inherit; line-height: 1.6; padding: 4px 0; }
+.lina-send { width: 30px; height: 30px; flex: none; border: 0; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 16px; font-weight: 700; cursor: pointer; }
+.lina-send:disabled { opacity: .4; cursor: default; }
+@media (max-width: 760px) {
+  body.lina-open { padding-inline-end: 0; }
+  #linaPanel { width: 100%; }
+}
