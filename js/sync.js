@@ -101,6 +101,11 @@
   }
 
   root.NoonerSync = {
+    /* رمز الجلسة لاستدعاء خدمات الـ Worker (مثل LINA)، أو null إذا لم يسجل الدخول. */
+    token: function () {
+      return clerk && clerk.session ? clerk.session.getToken() : Promise.resolve(null);
+    },
+    syncUrl: function () { return cfg.syncUrl; },
     changed: function () {
       if (!clerk || !clerk.session) return;
       clearTimeout(timer);
