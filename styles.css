@@ -220,10 +220,15 @@ dialog input { width: 100%; font-size: 16px; background: var(--bg); border: 1px 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ---------- LINA ---------- */
-#linaBtn { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 0 10px 6px; height: 30px; padding: 0 10px; border: 1px solid var(--border-input); background: none; color: var(--text); font-weight: 600; border-radius: 8px; cursor: pointer; }
-#linaBtn:hover { background: var(--hover); }
+#linaBtn, #linaNew { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 0 10px 6px; height: 30px; padding: 0 10px; border: 1px solid var(--border-input); background: none; color: var(--text); font-weight: 600; border-radius: 8px; cursor: pointer; }
+#linaBtn:hover, #linaNew:hover { background: var(--hover); }
 .lina-logo { border-radius: 50%; flex: none; display: block; }
-.lina-fab { position: fixed; inset-inline-end: 20px; bottom: 20px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #ecebe8; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 40; transition: transform .15s; }
+.lina-fab { position: fixed; inset-inline-end: 20px; bottom: 20px; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: #ecebe8; display: block; overflow: hidden; cursor: pointer; box-shadow: 0 4px 18px rgba(0,0,0,.5); z-index: 40; transition: transform .15s; }
+.lina-fab .lina-logo { width: 100%; height: 100%; }
+#linaNew .lina-plus { width: 24px; text-align: center; font-size: 18px; line-height: 1; }
+.lina-row { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.lina-row:hover, .lina-row.is-current { background: var(--hover); }
+.lina-row-main { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; padding: 8px; text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lina-fab:hover { transform: scale(1.06); }
 .lina-fab[hidden] { display: none; }
 #linaPanel { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; background: var(--bg); border-inline-start: 1px solid var(--border); z-index: 45; }
@@ -252,3 +257,25 @@ body.lina-open { padding-inline-end: 380px; }
   body.lina-open { padding-inline-end: 0; }
   #linaPanel { width: 100%; }
 }
+
+/* ---------- الرسم الحر ---------- */
+#page { position: relative; }
+#inkBase, #inkLive { position: absolute; top: 0; left: 0; z-index: 3; }
+#inkBase { pointer-events: none; }
+#inkLive { touch-action: none; pointer-events: none; }
+#drawBtn.is-on { background: var(--active); color: var(--text); }
+body.draw-on .lina-fab { display: none; }
+#drawBar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 46; max-width: 96vw; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border-input); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+#drawBar[hidden] { display: none; }
+body.lina-open #drawBar { left: calc(50% - 190px); }
+.draw-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; max-width: 100%; }
+.draw-tool { width: 34px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; }
+.draw-tool:hover { background: var(--hover); }
+.draw-tool.is-on { background: var(--active); box-shadow: inset 0 0 0 1px var(--border-input); }
+.draw-swatch { width: 20px; height: 20px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.5); }
+.draw-swatch.is-on { border-color: var(--bg); outline: 2px solid var(--text); }
+.draw-custom { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.draw-group input[type="range"] { width: 90px; }
+.draw-size { min-width: 18px; text-align: center; color: var(--muted); font-size: 12px; }
+.draw-done { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--text); color: var(--bg); font-weight: 700; cursor: pointer; }
+@media (max-width: 760px) { body.lina-open #drawBar { left: 50%; } }
