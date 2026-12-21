@@ -17,14 +17,14 @@
       newChat: 'محادثة جديدة', history: 'المحادثات السابقة', noHistory: 'ما فيه محادثات سابقة.', untitled: 'محادثة جديدة',
       del: 'حذف', delConfirm: 'تحذف هذي المحادثة؟', thinking: 'LINA تفكر...',
       signin: 'سجّل دخول عشان تستخدم LINA.', fail: 'ما قدرت أرد الحين. حاول مرة ثانية.',
-      s1: 'لخّص آخر صفحاتي', s2: 'ابحث في ملاحظاتي', s3: 'اكتب لي خطة ليومي', s4: 'اقترح عناوين لصفحاتي'
+      s1: 'لخّص آخر صفحاتي', s2: 'ابحث في ملاحظاتي', s3: 'اكتب لي خطة ليومي', s4: 'حوّل ملاحظاتي إلى مهام ومواعيد'
     },
     en: {
       greet: 'How can I help you today?', placeholder: 'Ask LINA...', send: 'Send', close: 'Close',
       newChat: 'New chat', history: 'Previous chats', noHistory: 'No previous chats yet.', untitled: 'New chat',
       del: 'Delete', delConfirm: 'Delete this chat?', thinking: 'LINA is thinking...',
       signin: 'Sign in to use LINA.', fail: 'I could not answer right now. Please try again.',
-      s1: 'Summarize my recent pages', s2: 'Search my notes', s3: 'Plan my day', s4: 'Suggest titles for my pages'
+      s1: 'Summarize my recent pages', s2: 'Search my notes', s3: 'Plan my day', s4: 'Turn my notes into tasks and deadlines'
     }
   };
   function t(k) {
@@ -85,7 +85,8 @@
     pages.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var out = [], total = 0;
     pages.forEach(function (p) {
-      var body = (p.blocks || []).map(function (b) { return plain(b.html); }).filter(Boolean).join('\n');
+      var body = root.Core ? root.Core.pageText(p) : (p.blocks || []).map(function (b) { return plain(b.html); }).filter(Boolean).join('\n');
+      if (p.board) body = '[لوح] ' + body;
       var chunk = '## ' + (p.title || 'بدون عنوان') + '\n' + body;
       if (total + chunk.length > PAGES_BUDGET) return;
       total += chunk.length;

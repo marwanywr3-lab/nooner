@@ -2,10 +2,12 @@
 (function (root) {
   'use strict';
 
-  var TYPES = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'code', 'divider', 'page'];
+  var TYPES = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'code', 'divider', 'page', 'table', 'database', 'image', 'bookmark', 'timer', 'command', 'filetree'];
+  /* هذه الأنواع تحمل بياناتها في b.data بدل النص. */
+  var DATA_TYPES = ['table', 'database', 'image', 'bookmark', 'timer', 'command', 'filetree'];
   var COLORS = ['', 'gray', 'red', 'green', 'blue', 'yellow-bg', 'blue-bg'];
   var MAX_INDENT = 5;
-  var ICONS = ['file', 'file-text', 'book-open', 'square-check', 'circle-check', 'calendar', 'lightbulb', 'target', 'rocket', 'briefcase', 'house', 'heart', 'star', 'chart-column', 'utensils', 'plane', 'folder'];
+  var ICONS = ['file', 'file-text', 'book-open', 'square-check', 'circle-check', 'calendar', 'lightbulb', 'target', 'rocket', 'briefcase', 'house', 'heart', 'star', 'chart-column', 'utensils', 'plane', 'folder', 'layout-dashboard', 'terminal', 'git-branch', 'code'];
   /* أيقونات النسخة السابقة كانت رموزًا تعبيرية. */
   var OLD_ICONS = { '📄': 'file', '📝': 'file-text', '📚': 'book-open', '✅': 'square-check', '🗓️': 'calendar', '💡': 'lightbulb', '🎯': 'target', '🚀': 'rocket', '💼': 'briefcase', '🏠': 'house', '❤️': 'heart', '⭐': 'star', '📊': 'chart-column', '🍽️': 'utensils', '✈️': 'plane', '👋': 'file-text' };
 
@@ -35,7 +37,151 @@
   function newBlock(type, props) {
     var b = { id: uid(), type: TYPES.indexOf(type) >= 0 ? type : 'text', html: '', indent: 0, color: '', checked: false, open: true, pageId: '' };
     Object.keys(props || {}).forEach(function (k) { if (k in b && k !== 'id' && k !== 'type') b[k] = props[k]; });
+    if (DATA_TYPES.indexOf(b.type) >= 0) b.data = props && props.data ? props.data : defaultData(b.type, props && props.names);
     return b;
+  }
+
+  /* ---------- بيانات الكتل الجديدة: جداول وقواعد بيانات وصور وروابط ومؤقّت ---------- */
+
+  var COL_TYPES = ['text', 'select', 'number', 'date', 'check'];
+  var VIEWS = ['table', 'board', 'calendar'];
+  var MAX_ROWS = 1000, MAX_COLS = 12, MAX_IMG = 700000;
+  var HEX = /^#[0-9a-f]{6}$/i;
+
+  function defaultData(type, names) {
+    names = names || {};
+    if (type === 'table') return { h: true, rows: [['', '', ''], ['', '', ''], ['', '', '']] };
+    if (type === 'image') return { src: '', w: 100, cap: '' };
+    if (type === 'bookmark') return { url: '', title: '' };
+    if (type === 'timer') return { m: 25 };
+    if (type === 'command') return { lines: [{ c: 'npm install', d: false }] };
+    if (type === 'filetree') return { text: '' };
+    return {
+      view: 'board',
+      cols: [
+        { id: 'c1', n: names.name || 'Name', t: 'text' },
+        { id: 'c2', n: names.status || 'Status', t: 'select', o: names.statuses || ['To do', 'In progress', 'Done'] },
+        { id: 'c3', n: names.priority || 'Priority', t: 'select', o: names.priorities || ['Low', 'Medium', 'High'] },
+        { id: 'c4', n: names.due || 'Due', t: 'date' }
+      ],
+      rows: []
+    };
+  }
+
+  function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
+  function sid(v) { return typeof v === 'string' && /^[a-z0-9]{1,40}$/i.test(v) ? v : ''; }
+  function num(v, lo, hi, fallback) { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback; }
+  function imageSrc(v) {
+    if (typeof v !== 'string') return '';
+    if (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= MAX_IMG) return v;
+    return /^https:\/\/[^\s"'<>]{1,1900}$/.test(v) ? v : '';
+  }
+
+  function cleanData(type, d) {
+    d = d && typeof d === 'object' ? d : {};
+    if (type === 'timer') return { m: Math.round(num(d.m, 1, 180, 25)) };
+    if (type === 'filetree') return { text: str(d.text, 6000) };
+    if (type === 'command') {
+      var lines = (Array.isArray(d.lines) ? d.lines : []).slice(0, 60).map(function (l) { return { c: str(l && l.c, 500), d: !!(l && l.d === true) }; });
+      return { lines: lines.length ? lines : [{ c: '', d: false }] };
+    }
+    if (type === 'image') return { src: imageSrc(d.src), w: Math.round(num(d.w, 10, 100, 100)), cap: str(d.cap, 300) };
+    if (type === 'bookmark') return { url: /^https?:\/\/[^\s"'<>]{1,1900}$/i.test(d.url) ? d.url : '', title: str(d.title, 200) };
+    if (type === 'table') {
+      var rows = (Array.isArray(d.rows) ? d.rows : []).slice(0, 200).map(function (r) {
+        return (Array.isArray(r) ? r : []).slice(0, 20).map(function (c) { return str(c, 2000); });
+      });
+      var width = Math.max(1, rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0));
+      rows = rows.map(function (r) { while (r.length < width) r.push(''); return r; });
+      if (!rows.length) rows = defaultData('table').rows;
+      return { h: d.h !== false, rows: rows };
+    }
+    /* database */
+    var seen = {};
+    var cols = (Array.isArray(d.cols) ? d.cols : []).slice(0, MAX_COLS).map(function (c) {
+      c = c || {};
+      var id = sid(c.id);
+      if (!id || seen[id]) return null;
+      seen[id] = true;
+      var col = { id: id, n: str(c.n, 60), t: COL_TYPES.indexOf(c.t) >= 0 ? c.t : 'text' };
+      if (col.t === 'select') col.o = (Array.isArray(c.o) ? c.o : []).slice(0, 20).map(function (o) { return str(o, 40); }).filter(Boolean);
+      return col;
+    }).filter(Boolean);
+    if (!cols.length) cols = defaultData('database').cols;
+    var out = { view: VIEWS.indexOf(d.view) >= 0 ? d.view : 'table', cols: cols, rows: [] };
+    (Array.isArray(d.rows) ? d.rows : []).slice(0, MAX_ROWS).forEach(function (r) {
+      if (!r || !sid(r.id) || !r.c || typeof r.c !== 'object') return;
+      var cells = {};
+      cols.forEach(function (col) {
+        var v = Object.prototype.hasOwnProperty.call(r.c, col.id) ? r.c[col.id] : undefined;
+        if (col.t === 'check') { if (v === true) cells[col.id] = true; }
+        else if (typeof v === 'string' && v) cells[col.id] = v.slice(0, 500);
+      });
+      out.rows.push({ id: r.id, c: cells });
+    });
+    return out;
+  }
+
+  /* ---------- اللوح: عناصر حرة على مساحة لا نهائية ---------- */
+
+  var SHAPES = ['sticky', 'rect', 'ellipse', 'triangle', 'diamond', 'star', 'arrow', 'line', 'text', 'image', 'draw'];
+  var MAX_ITEMS = 1500;
+
+  function cleanBoard(b) {
+    b = b && typeof b === 'object' ? b : {};
+    var items = [], ids = {};
+    (Array.isArray(b.items) ? b.items : []).forEach(function (it) {
+      if (items.length >= MAX_ITEMS || !it || typeof it !== 'object' || !sid(it.id) || ids[it.id] || SHAPES.indexOf(it.t) < 0) return;
+      var o = {
+        id: it.id, t: it.t,
+        x: num(it.x, -100000, 100000, 0), y: num(it.y, -100000, 100000, 0),
+        w: num(it.w, -100000, 100000, 160), h: num(it.h, -100000, 100000, 120),
+        c: HEX.test(it.c) ? it.c : '#fde68a',
+        tc: HEX.test(it.tc) ? it.tc : '',
+        f: it.f !== false, z: Math.round(num(it.z, 0, 1000000, 0)), lk: it.lk === true
+      };
+      if (it.t === 'sticky' || it.t === 'text' || it.t === 'rect' || it.t === 'ellipse' || it.t === 'triangle' || it.t === 'diamond' || it.t === 'star') o.tx = str(it.tx, 2000);
+      if (it.t === 'text') o.fs = Math.round(num(it.fs, 10, 120, 20));
+      if (it.t === 'image') o.src = imageSrc(it.src);
+      if (it.t === 'draw') {
+        o.tool = ['pen', 'pencil', 'marker', 'highlighter', 'brush'].indexOf(it.tool) >= 0 ? it.tool : 'pen';
+        o.sw = num(it.sw, 0.5, 60, 3);
+        o.p = (Array.isArray(it.p) ? it.p : []).slice(0, 5000).filter(function (q) { return Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]); }).map(function (q) { return q.length > 2 && Number.isFinite(q[2]) ? [q[0], q[1], q[2]] : [q[0], q[1]]; });
+        if (!o.p.length) return;
+      } else {
+        if (it.t !== 'line' && it.t !== 'arrow') { o.w = Math.max(20, Math.abs(o.w)); o.h = Math.max(20, Math.abs(o.h)); }
+        o.sw = num(it.sw, 1, 20, 2);
+      }
+      ids[o.id] = true;
+      items.push(o);
+    });
+    var conns = [];
+    (Array.isArray(b.conns) ? b.conns : []).slice(0, 3000).forEach(function (c) {
+      if (c && sid(c.id) && ids[c.a] && ids[c.b] && c.a !== c.b) conns.push({ id: c.id, a: c.a, b: c.b, c: HEX.test(c.c) ? c.c : '#8e8b86', ar: c.ar !== false });
+    });
+    return { items: items, conns: conns, vx: num(b.vx, -1000000, 1000000, 0), vy: num(b.vy, -1000000, 1000000, 0), z: num(b.z, 0.1, 4, 1) };
+  }
+
+  /* نص الكتلة أيًا كان نوعها، للبحث والعدّ والتلخيص. */
+  function blockText(b) {
+    if (!b.data) return textOf(b.html);
+    var d = b.data;
+    if (b.type === 'table') return d.rows.map(function (r) { return r.join(' | '); }).join('\n');
+    if (b.type === 'database') return d.rows.map(function (r) { return d.cols.map(function (c) { return typeof r.c[c.id] === 'string' ? r.c[c.id] : ''; }).join(' | '); }).join('\n');
+    if (b.type === 'bookmark') return (d.title ? d.title + ' ' : '') + d.url;
+    if (b.type === 'image') return d.cap;
+    if (b.type === 'filetree') return d.text;
+    if (b.type === 'command') return d.lines.map(function (l) { return l.c; }).join('\n');
+    return '';
+  }
+
+  function boardText(page) {
+    if (!page.board) return '';
+    return page.board.items.map(function (i) { return i.tx || ''; }).filter(Boolean).join('\n');
+  }
+
+  function pageText(page) {
+    return page.blocks.map(blockText).filter(Boolean).join('\n') + (page.board ? '\n' + boardText(page) : '');
   }
 
   function defaultState() {
@@ -51,6 +197,7 @@
       blocks: data.blocks && data.blocks.length ? data.blocks : [newBlock('text')],
       favorite: false, trashedAt: null, createdAt: now, updatedAt: now
     };
+    if (data.kind === 'board') page.board = cleanBoard(data.board);
     state.pages[page.id] = page;
     state.order.push(page.id);
     return page;
@@ -119,6 +266,7 @@
   function cloneBlocks(blocks) {
     return blocks.map(function (b) {
       var copy = Object.assign({}, b);
+      if (b.data) copy.data = JSON.parse(JSON.stringify(b.data));
       copy.id = uid();
       return copy;
     });
@@ -134,6 +282,7 @@
       icon: source.icon, blocks: cloneBlocks(source.blocks)
     });
     if (source.ink) copy.ink = JSON.parse(JSON.stringify(source.ink));
+    if (source.board) copy.board = JSON.parse(JSON.stringify(source.board));
     kids.forEach(function (kid) {
       var kidCopy = duplicatePage(state, kid.id, copy.id);
       copy.blocks.forEach(function (b) { if (b.type === 'page' && b.pageId === kid.id) b.pageId = kidCopy.id; });
@@ -252,6 +401,12 @@
     return textOf(s);
   }
 
+  function mdTable(head, rows) {
+    var cell = function (v) { return String(v || '').replace(/\|/g, '\\|').replace(/\n/g, ' '); };
+    var line = function (r) { return '| ' + r.map(cell).join(' | ') + ' |'; };
+    return [line(head), line(head.map(function () { return '---'; }))].concat(rows.map(line)).join('\n');
+  }
+
   function blocksToMarkdown(blocks, titleOf, pageWord) {
     return blocks.map(function (b, i) {
       var pad = new Array(b.indent + 1).join('  ');
@@ -266,6 +421,15 @@
         case 'quote': case 'callout': return pad + '> ' + text;
         case 'code': return '```\n' + textOf(b.html) + '\n```';
         case 'divider': return '---';
+        case 'table': return mdTable(b.data.rows[0], b.data.rows.slice(1));
+        case 'database': return mdTable(b.data.cols.map(function (c) { return c.n; }), b.data.rows.map(function (r) {
+          return b.data.cols.map(function (c) { return c.t === 'check' ? (r.c[c.id] ? 'x' : '') : r.c[c.id] || ''; });
+        }));
+        case 'image': return b.data.src && b.data.src.indexOf('https:') === 0 ? '![' + b.data.cap + '](' + b.data.src + ')' : '[' + (b.data.cap || 'image') + ']';
+        case 'bookmark': return b.data.url ? '[' + (b.data.title || b.data.url) + '](' + b.data.url + ')' : '';
+        case 'timer': return '';
+        case 'filetree': return '```\n' + b.data.text + '\n```';
+        case 'command': return '```sh\n' + b.data.lines.map(function (l) { return '$ ' + l.c; }).join('\n') + '\n```';
         case 'page': return pad + '→ ' + ((titleOf && titleOf(b.pageId)) || pageWord || 'Page');
         default: return pad + text;
       }
@@ -288,14 +452,14 @@
     var out = [];
     live.forEach(function (p) {
       var inTitle = fold(p.title).indexOf(q) >= 0;
-      var hit = p.blocks.map(function (b) { return textOf(b.html); }).filter(function (t) { return fold(t).indexOf(q) >= 0; })[0];
+      var hit = p.blocks.map(blockText).concat(p.board ? p.board.items.map(function (i) { return i.tx || ''; }) : []).filter(function (t) { return fold(t).indexOf(q) >= 0; })[0];
       if (inTitle || hit) out.push({ page: p, snippet: (hit || '').slice(0, 90), rank: inTitle ? 0 : 1 });
     });
     return out.sort(function (a, b) { return a.rank - b.rank; });
   }
 
   function stats(blocks) {
-    var text = blocks.map(function (b) { return textOf(b.html); }).join(' ').trim();
+    var text = blocks.map(blockText).join(' ').trim();
     return { words: text ? text.split(/\s+/).length : 0, chars: text.replace(/\n/g, '').length };
   }
 
@@ -345,6 +509,7 @@
           color: COLORS.indexOf(b.color) >= 0 ? b.color : '',
           checked: b.checked === true, open: b.open !== false, pageId: safeId(b.pageId)
         });
+        if (DATA_TYPES.indexOf(out.type) >= 0) out.data = cleanData(out.type, b.data);
         if (safeId(b.id)) out.id = b.id;
         return out;
       });
@@ -358,6 +523,7 @@
       };
       var ink = cleanInk(p.ink);
       if (ink) state.pages[id].ink = ink;
+      if (p.board && typeof p.board === 'object') state.pages[id].board = cleanBoard(p.board);
       state.order.push(id);
     });
     /* يقطع الآباء المفقودين والحلقات. */
@@ -417,7 +583,9 @@
     duplicatePage: duplicatePage, rangeEnd: rangeEnd, moveRange: moveRange, visibleBlocks: visibleBlocks,
     listNumber: listNumber, shortcutFor: shortcutFor, inlineMarkdown: inlineMarkdown,
     markdownToBlocks: markdownToBlocks, blocksToMarkdown: blocksToMarkdown, fold: fold, search: search,
-    stats: stats, normalize: normalize, createHistory: createHistory
+    stats: stats, normalize: normalize, createHistory: createHistory,
+    DATA_TYPES: DATA_TYPES, defaultData: defaultData, cleanData: cleanData, cleanBoard: cleanBoard,
+    blockText: blockText, boardText: boardText, pageText: pageText
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

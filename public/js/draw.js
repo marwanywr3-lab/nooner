@@ -427,6 +427,7 @@
     /* يُستدعى بعد كل عرض للصفحة أو استبدال للحالة من المزامنة. */
     refresh: function () {
       if (!base) return;
+      if (page() && page().board) { if (active) setActive(false); return; }
       var id = page() && page().id;
       if (id !== historyPage) { history = []; historyPage = id; }
       resize();
