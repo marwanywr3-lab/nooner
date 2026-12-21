@@ -211,6 +211,9 @@
 
   /* ---------- رسم الصفحة ---------- */
 
+  /* ما تحتاجه كتل العمل (جدول، قاعدة بيانات، صورة...) من المحرر. */
+  var blockApi = { touch: function () { touch(); }, remember: function () { remember(); }, toast: function (m) { toast(m); } };
+
     function renderBlocks(focusId, offset) {
     var page = current();
     var blocks = page.blocks;
@@ -237,6 +240,8 @@
 
       if (b.type === 'divider') {
         row.appendChild(el('hr'));
+      } else if (b.data && window.NoonerBlocks) {
+        row.appendChild(window.NoonerBlocks.render(b, blockApi));
       } else if (b.type === 'page') {
         var target = state.pages[b.pageId];
         var live = target && C.isLive(state, b.pageId);
@@ -376,7 +381,13 @@
     C.breadcrumbs(state, state.currentId).slice(0, -1).forEach(function (p) { expanded[p.id] = true; });
     renderHeader();
     renderTree();
-    renderBlocks();
+    var isBoard = !!current().board && !!window.NoonerBoard;
+    $('#page').hidden = isBoard;
+    if (isBoard) window.NoonerBoard.show(current());
+    else {
+      if (window.NoonerBoard) window.NoonerBoard.hide();
+      renderBlocks();
+    }
     if (window.NoonerDraw) window.NoonerDraw.refresh();
   }
 
@@ -469,6 +480,15 @@
     return block;
   }
 
+  /* يختار صفحة موجودة ليربط بها. */
+  function pickPage(done) {
+    var list = el('div', { class: 'list' });
+    state.order.map(function (pid) { return state.pages[pid]; }).filter(function (p) { return C.isLive(state, p.id) && p.id !== state.currentId; }).forEach(function (p) {
+      list.appendChild(el('button', { icon: iconOf(p), onclick: function () { dialog.close(); done(p.id); } }, [label(p)]));
+    });
+    openDialog(t('w_pickPage'), [list]);
+  }
+
   function turnInto(id, type) {
     var b = current().blocks[indexOf(id)];
     if (type === 'page') {
@@ -482,7 +502,17 @@
       openPage(sub.id);
       return;
     }
+    if (type === 'link') { pickPage(function (pid) { remember(); b.type = 'page'; b.pageId = pid; b.html = ''; touch(); renderBlocks(); }); return; }
     remember();
+    if (C.DATA_TYPES.indexOf(type) >= 0) {
+      b.type = type; b.html = ''; b.data = window.NoonerBlocks.defaults(type);
+      /* كتلة فارغة بعدها تبقي مكانًا للكتابة. */
+      var next = current().blocks[indexOf(id) + 1];
+      if (!next) current().blocks.push(C.newBlock('text'));
+      touch();
+      renderBlocks();
+      return;
+    }
     if (type === 'divider') {
       var at = indexOf(id);
       var empty = !C.textOf(b.html);
@@ -576,7 +606,10 @@
     ['text', 'text نص'], ['h1', 'h1 heading عنوان'], ['h2', 'h2 heading عنوان'], ['h3', 'h3 heading عنوان'],
     ['todo', 'todo check مهام'], ['bullet', 'bullet list نقطية'], ['number', 'number list مرقمة'],
     ['toggle', 'toggle طي'], ['quote', 'quote اقتباس'], ['callout', 'callout note ملاحظة'],
-    ['code', 'code كود'], ['divider', 'divider line فاصل'], ['page', 'page صفحة']
+    ['code', 'code كود'], ['divider', 'divider line فاصل'], ['page', 'page صفحة'],
+    ['table', 'table جدول'], ['database', 'database board kanban tasks calendar لوحة مهام تقويم'], ['image', 'image picture صورة'],
+    ['bookmark', 'bookmark link url رابط'], ['timer', 'timer pomodoro focus مؤقت'], ['link', 'link page mention رابط صفحة'],
+    ['command', 'command shell terminal bash npm git أوامر'], ['filetree', 'file tree folders structure ملفات شجرة']
   ];
 
   function openSlash(blockId, node, fromButton) {
@@ -617,7 +650,7 @@
     var i = indexOf(s.blockId);
     var b = current().blocks[i];
     if (C.textOf(b.html).trim() && type !== b.type) {
-      if (type === 'divider' || type === 'page') {
+      if (type === 'divider' || type === 'page' || type === 'link' || C.DATA_TYPES.indexOf(type) >= 0) {
         var extra = C.newBlock('text', { indent: b.indent });
         insertBlocks(C.rangeEnd(current().blocks, i), [extra]);
         turnInto(extra.id, type);
@@ -638,9 +671,9 @@
       { label: t('outdent'), run: function () { indent(id, -1); } },
       { label: t('delete'), icon: 'trash-2', danger: true, run: function () { removeRange(id); } }
     ];
-    if (b.type !== 'divider' && b.type !== 'page') {
+    if (b.type !== 'divider' && b.type !== 'page' && !b.data) {
       entries.push({ group: t('turnInto') });
-      KINDS.filter(function (k) { return k[0] !== b.type && k[0] !== 'divider'; }).forEach(function (k) {
+      KINDS.filter(function (k) { return k[0] !== b.type && k[0] !== 'divider' && k[0] !== 'link' && C.DATA_TYPES.indexOf(k[0]) < 0; }).forEach(function (k) {
         entries.push({ label: t('k_' + k[0]), run: function () { turnInto(id, k[0]); } });
       });
       entries.push({ group: t('color') });
@@ -1045,10 +1078,87 @@
   var TEMPLATES = [
     { key: 't_doc', icon: 'book-open', nav: 'nav_docs' }, { key: 't_project', icon: 'briefcase', nav: 'nav_projects' },
     { key: 't_tasks', icon: 'circle-check', nav: 'nav_tasks' }, { key: 't_meeting', icon: 'calendar', nav: 'nav_meetings' },
-    { key: 't_week', icon: 'square-check' }, { key: 't_study', icon: 'lightbulb' }
+    { key: 't_week', icon: 'square-check' }, { key: 't_study', icon: 'lightbulb' },
+    { key: 't_board', icon: 'layout-dashboard', nav: 'nav_boards', special: 'board' }, { key: 't_tracker', icon: 'chart-column', special: 'tracker' },
+    { key: 't_dev', icon: 'terminal', nav: 'nav_dev', special: 'dev' }, { key: 't_sprint', icon: 'git-branch', nav: 'nav_sprint', special: 'sprint' },
+    { key: 't_api', icon: 'code', special: 'api' }, { key: 't_bug', icon: 'target', special: 'bug' }, { key: 't_release', icon: 'rocket' }
   ];
 
-  function fromTemplate(tpl) { newPage(null, { title: t(tpl.key), icon: tpl.icon, blocks: templateBlocks(t(tpl.key + 'Body')) }); }
+  /* ---------- قوالب التخطيط للبرمجة ---------- */
+
+  function dbBlock(view, cols, rows) {
+    var data = { view: view, rows: [], cols: cols.map(function (c, i) { var col = { id: 'c' + (i + 1), n: c.n, t: c.t }; if (c.o) col.o = c.o; return col; }) };
+    rows.forEach(function (r) {
+      var cells = {};
+      r.forEach(function (v, i) { if (v !== '' && v !== undefined) cells['c' + (i + 1)] = v; });
+      data.rows.push({ id: C.uid(), c: cells });
+    });
+    return C.newBlock('database', { data: data });
+  }
+
+  function devPage(key, icon, blocks) { return { title: t(key), icon: icon, blocks: templateBlocks(t(key + 'Body')).concat(blocks, [C.newBlock('text')]) }; }
+
+  function sprintTemplate() {
+    var db = dbBlock('board', [
+      { n: t('w_name'), t: 'text' }, { n: t('w_status'), t: 'select', o: [t('w_backlog'), t('w_doing'), t('w_review'), t('w_s3')] },
+      { n: t('w_type'), t: 'select', o: [t('w_feature'), t('w_bugT'), t('w_chore')] }, { n: t('w_points'), t: 'number' }, { n: t('w_due'), t: 'date' }
+    ], [
+      [t('w_untitledItem') + ' 1', t('w_doing'), t('w_feature'), '5', ''], [t('w_untitledItem') + ' 2', t('w_backlog'), t('w_bugT'), '2', ''], [t('w_untitledItem') + ' 3', t('w_backlog'), t('w_chore'), '1', '']
+    ]);
+    return devPage('t_sprint', 'git-branch', [db]);
+  }
+
+  function bugTemplate() {
+    var db = dbBlock('table', [
+      { n: t('w_name'), t: 'text' }, { n: t('w_status'), t: 'select', o: [t('w_open'), t('w_investigating'), t('w_fixed')] },
+      { n: t('w_severity'), t: 'select', o: [t('w_sLow'), t('w_sMed'), t('w_sHigh'), t('w_sCrit')] }, { n: t('w_reported'), t: 'date' }
+    ], [[t('w_untitledItem') + ' 1', t('w_open'), t('w_sHigh'), '']]);
+    return devPage('t_bug', 'target', [db]);
+  }
+
+  function apiTemplate() {
+    var tbl = C.newBlock('table', { data: { h: true, rows: [[t('w_method'), t('w_path'), t('w_desc'), t('w_auth')], ['GET', '/api/items', '', 'token'], ['POST', '/api/items', '', 'token'], ['DELETE', '/api/items/:id', '', 'token']] } });
+    return devPage('t_api', 'code', [tbl]);
+  }
+
+  function devTemplate() {
+    var cmds = C.newBlock('command', { data: { lines: ['git checkout -b feat/my-change', 'npm install', 'npm test'].map(function (c) { return { c: c, d: false }; }) } });
+    var tree = C.newBlock('filetree');
+    return devPage('t_dev', 'terminal', [C.newBlock('h2', { html: t('k_command') }), cmds, C.newBlock('h2', { html: t('k_filetree') }), tree]);
+  }
+
+  /* لوح عصف ذهني جاهز: عنوان وأربع ملاحظات مترابطة. */
+  function boardTemplate() {
+    var names = t('t_boardBody').split('|'), colors = ['#ef4444', '#eab308', '#22c55e', '#3b82f6'];
+    var items = [{ id: C.uid(), t: 'text', x: -260, y: -230, w: 420, h: 40, c: '#f0efed', tx: t('t_board'), fs: 32, z: 1 }];
+    names.forEach(function (name, i) {
+      items.push({ id: C.uid(), t: 'sticky', x: -330 + i * 200, y: -110, w: 170, h: 170, c: colors[i % 4], tx: name, z: 2 + i });
+    });
+    var conns = [0, 1, 2].map(function (i) { return { id: C.uid(), a: items[1 + i].id, b: items[2 + i].id, c: '#8e8b86', ar: true }; });
+    return { title: t('t_board'), icon: 'layout-dashboard', kind: 'board', board: { items: items, conns: conns, vx: 0, vy: 0, z: 1 } };
+  }
+
+  function trackerTemplate() {
+    var block = C.newBlock('database', { data: window.NoonerBlocks.defaults('database') });
+    var d = block.data;
+    [[t('w_s1'), t('w_p3')], [t('w_s2'), t('w_p2')], [t('w_s3'), t('w_p1')]].forEach(function (x, i) {
+      var cells = {}; cells[d.cols[0].id] = t('w_untitledItem') + ' ' + (i + 1); cells[d.cols[1].id] = x[0]; cells[d.cols[2].id] = x[1];
+      d.rows.push({ id: C.uid(), c: cells });
+    });
+    return { title: t('t_tracker'), icon: 'chart-column', blocks: templateBlocks(t('t_trackerBody')).concat([block, C.newBlock('text')]) };
+  }
+
+  function newBoard() { return newPage(null, { title: '', icon: 'layout-dashboard', kind: 'board' }); }
+
+  function fromTemplate(tpl) {
+    if (tpl.special === 'board') { newPage(null, boardTemplate()); return; }
+    if (tpl.special === 'tracker') { newPage(null, trackerTemplate()); return; }
+    if (tpl.special === 'dev') { newPage(null, devTemplate()); return; }
+    if (tpl.special === 'sprint') { newPage(null, sprintTemplate()); return; }
+    if (tpl.special === 'bug') { newPage(null, bugTemplate()); return; }
+    if (tpl.special === 'api') { newPage(null, apiTemplate()); return; }
+    newPage(null, { title: t(tpl.key), icon: tpl.icon, blocks: templateBlocks(t(tpl.key + 'Body')) });
+  }
 
   function renderTemplates() {
     var box = $('#templateNav');
@@ -1134,6 +1244,9 @@
         });
         openDialog(t('moveDialog'), [list]);
       } },
+      page.board
+        ? { label: t('w_exportPng'), icon: 'download', run: function () { window.NoonerBoard.exportPng(); } }
+        : { label: t('w_printPdf'), icon: 'printer', run: function () { window.print(); } },
       { label: t('exportMd'), icon: 'file-output', run: function () { download(titleOf(page).replace(/[\\/:*?"<>|]/g, '-') + '.md', pageMarkdown(), 'text/markdown;charset=utf-8'); } },
       { label: t('toTrash'), icon: 'trash-2', danger: true, run: function () { C.trashPage(state, page.id); state.currentId = page.parentId; save(); render(); toast(t('movedToTrash')); } }
     ]);
@@ -1192,6 +1305,7 @@
   on('#composeBtn', function () { newPage(null); });
   on('#newTabBtn', function () { openSearch(true); });
   on('#searchBtn', function () { openSearch(); });
+  on('#newBoardBtn', function () { newBoard(); });
   on('#templatesBtn', openTemplates);
   on('#appsBtn', openTemplates);
   on('#trashBtn', openTrash);
@@ -1264,6 +1378,14 @@
   window.Nooner = {
     state: function () { return state; },
     current: current, sanitize: sanitize, saveNow: saveNow, touch: touch, moveBlock: moveBlock, undo: function () { step('undo'); },
+    toast: function (m) { toast(m); },
+    openPage: function (id) { openPage(id); },
+    template: function (key) { var tpl = TEMPLATES.filter(function (x) { return x.key === key; })[0]; if (tpl) fromTemplate(tpl); },
+    newBoard: function () { return newBoard(); },
+    toggleTheme: function () { toggleTheme(); },
+    trash: function (id) { C.trashPage(state, id); save(); render(); },
+    addPage: function (data) { return newPage(null, data); },
+    setTitle: function (text) { current().title = text; touch(); renderHeader(); renderTree(); },
     /* يستبدل الحالة بنسخة جاءت من المزامنة، ويحفظها محليًا دون إعادة إرسالها. */
     replace: function (next) {
       clearTimeout(saveTimer);
