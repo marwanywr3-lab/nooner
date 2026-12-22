@@ -243,6 +243,7 @@
       blocks: data.blocks && data.blocks.length ? data.blocks : [newBlock('text')],
       favorite: false, trashedAt: null, createdAt: now, updatedAt: now
     };
+    if (data.expiresAt) page.expiresAt = data.expiresAt;
     if (data.kind === 'board') page.board = cleanBoard(data.board);
     state.pages[page.id] = page;
     state.order.push(page.id);
@@ -636,6 +637,31 @@
     return total;
   }
 
+  /* ---------- الملاحظات المؤقتة ---------- */
+
+  var TEMP_MIN = 30 * 60000, TEMP_MAX = 7 * 86400000;
+  /* تحذف ما انتهت مدته نهائيًا. الصفحات الفرعية تبقى وتنتقل لأب المحذوفة. */
+  function purgeExpired(state, now) {
+    var gone = state.order.filter(function (id) { var at = state.pages[id].expiresAt; return at && at <= now; });
+    gone.forEach(function (id) {
+      var parent = state.pages[id].parentId;
+      delete state.pages[id];
+      state.order.splice(state.order.indexOf(id), 1);
+      state.order.forEach(function (other) {
+        var p = state.pages[other];
+        if (p.parentId === id) p.parentId = parent;
+        if (!p.blocks.some(function (b) { return b.type === 'page' && b.pageId === id; })) return;
+        p.blocks = p.blocks.filter(function (b) { return b.type !== 'page' || b.pageId !== id; });
+        if (!p.blocks.length) p.blocks.push(newBlock('text'));
+      });
+    });
+    if (gone.length) {
+      state.tabs = (state.tabs || []).filter(function (id) { return state.pages[id]; });
+      if (!state.pages[state.currentId]) state.currentId = null;
+    }
+    return gone;
+  }
+
   function normalize(raw, clean) {
     var state = defaultState();
     if (!raw || typeof raw !== 'object' || !raw.pages || typeof raw.pages !== 'object') return state;
@@ -671,6 +697,7 @@
       if (props.length) state.pages[id].props = props;
       if (p.done === true) state.pages[id].done = true;
       if (p.inbox === true) state.pages[id].inbox = true;
+      if (Number(p.expiresAt) > 0) state.pages[id].expiresAt = Number(p.expiresAt);
       var lock = cleanLock(p.lock);
       if (lock) { state.pages[id].lock = lock; blank(state.pages[id]); }
       if (typeof p.pub === 'string' && /^[a-z0-9]{16}$/.test(p.pub)) state.pages[id].pub = p.pub;
@@ -689,6 +716,7 @@
         p = parent;
       }
     });
+    purgeExpired(state, Date.now());
     state.currentId = state.pages[raw.currentId] ? raw.currentId : null;
     /* من النسخة 1 ننتقل إلى الداكن، وهو الافتراضي الجديد. */
     state.theme = raw.version >= 2 && raw.theme === 'light' ? 'light' : 'dark';
@@ -887,7 +915,7 @@
 
   var api = {
     videoEmbed: videoEmbed, wikiLinks: wikiLinks, findByTitle: findByTitle, linksFrom: linksFrom, backlinks: backlinks,
-    unlinkedMentions: unlinkedMentions, tagsOf: tagsOf, tagIndex: tagIndex, graph: graph, dayTitle: dayTitle, isDay: isDay, sealed: sealed, replaceAll: replaceAll, dueText: dueText,
+    unlinkedMentions: unlinkedMentions, tagsOf: tagsOf, tagIndex: tagIndex, graph: graph, dayTitle: dayTitle, isDay: isDay, purgeExpired: purgeExpired, TEMP_MIN: TEMP_MIN, TEMP_MAX: TEMP_MAX, sealed: sealed, replaceAll: replaceAll, dueText: dueText,
     lessons: lessons, evalFormula: evalFormula, colName: colName,
     TYPES: TYPES, ICONS: ICONS, COLORS: COLORS, MAX_INDENT: MAX_INDENT, uid: uid, escapeHtml: escapeHtml, textOf: textOf,
     newBlock: newBlock, defaultState: defaultState, createPage: createPage, children: children,

@@ -237,7 +237,7 @@
 
   function publish(page) {
     /* تُنشر الصفحة وصفحاتها الفرعية المباشرة، ونعرض أسماءها قبل النشر. */
-    var s = N.state(), pages = [page].concat(C.children(s, page.id).filter(function (p) { return !p.board && !p.lock; })).slice(0, 60);
+    var s = N.state(), pages = [page].concat(C.children(s, page.id).filter(function (p) { return !p.board && !p.lock && !p.expiresAt; })).slice(0, 60);
     var go = el('button', { class: 'btn primary', text: t(page.pub ? 'kn_update' : 'kn_publish'), onclick: function () {
       go.disabled = true;
       var body = { lang: s.lang, pages: pages.map(function (p) {
@@ -262,6 +262,7 @@
       { label: t('kn_present'), icon: 'presentation', run: function () { R.present(page, {}); } },
       { label: t(page.pub ? 'kn_update' : 'kn_publish'), icon: 'globe', run: function () { publish(page); } }
     ];
+    if (page.expiresAt) out.pop();
     if (page.pub) out.push({ label: t('kn_pubLink'), icon: 'link', run: function () { N.copy(link(page.pub), t('linkCopied')); } }, { label: t('kn_unpublish'), icon: 'x', run: function () { unpublish(page); } });
     return out;
   }
@@ -274,7 +275,7 @@
       { label: t('newPage'), icon: 'square-pen', run: click('newPageBtn') }, { label: t('w_newBoard'), icon: 'layout-dashboard', run: click('newBoardBtn') },
       { label: t('kn_quick'), icon: 'search', run: N.search }, { label: t('kn_daily'), icon: 'calendar', run: daily },
       { label: t('kn_graph'), icon: 'network', run: graph }, { label: t('kn_tags'), icon: 'tag', run: tags }
-    ].concat(window.NoonerDay.commands(), window.NoonerDay.menu(N.current()), window.NoonerSafe.menu(N.current()), window.NoonerSafe.data(), menu(N.current()), [
+    ].concat(window.NoonerTemp.commands(), window.NoonerDay.commands(), window.NoonerDay.menu(N.current()), window.NoonerSafe.menu(N.current()), window.NoonerSafe.data(), menu(N.current()), [
       { label: t('settings'), icon: 'settings', run: N.settings },
       { label: t('templates'), icon: 'layout-template', run: N.templates }, { label: t('kn_import'), icon: 'upload', run: function () { file.click(); } },
       { label: t('kn_exportAll'), icon: 'download', run: exportAll }, { label: t('backup'), icon: 'download', run: N.backup },

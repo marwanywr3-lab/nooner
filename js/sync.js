@@ -10,6 +10,7 @@
       if (!a) pages[id] = b;
       else if (!b) pages[id] = a;
       else if ((b.updatedAt || 0) === (a.updatedAt || 0) && b.lock && !a.lock) pages[id] = b; /* نسخة قديمة من التطبيق أسقطت القفل */
+      else if ((b.updatedAt || 0) === (a.updatedAt || 0) && b.expiresAt && !a.expiresAt) pages[id] = b;
       else pages[id] = (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
     });
     var order = [];
