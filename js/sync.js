@@ -9,6 +9,7 @@
       var a = (local.pages || {})[id], b = (remote.pages || {})[id];
       if (!a) pages[id] = b;
       else if (!b) pages[id] = a;
+      else if ((b.updatedAt || 0) === (a.updatedAt || 0) && b.lock && !a.lock) pages[id] = b; /* نسخة قديمة من التطبيق أسقطت القفل */
       else pages[id] = (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
     });
     var order = [];
@@ -32,7 +33,7 @@
   var label = document.getElementById('accountName');
 
   function api() { return cfg.syncUrl.replace(/\/$/, '') + '/api/state'; }
-  function state() { return root.Nooner.state(); }
+  function state() { return root.Core.sealed(root.Nooner.state()); }
 
   function show() {
     if (!button) return;
@@ -48,6 +49,7 @@
     signOut.addEventListener('click', async function () {
       if (!clerk) return;
       clearTimeout(timer);
+      if (root.NoonerRemind) await root.NoonerRemind.leave();
       await clerk.signOut();
       show();
     });
@@ -98,6 +100,7 @@
   async function onSignedIn() {
     show();
     try { await pull(); } catch (e) { /* يعمل محليًا وتعاد المحاولة مع أول تغيير */ }
+    if (root.NoonerRemind) root.NoonerRemind.changed();
   }
 
   root.NoonerSync = {

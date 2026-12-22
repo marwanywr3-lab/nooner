@@ -1,24 +1,28 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v25';
+const CACHE = 'nooner-v26';
 const FILES = [
   './',
   'index.html',
-  'styles.css?v=11',
+  'styles.css?v=12',
   'config.js',
-  'js/i18n.js?v=7',
-  'js/icons.js?v=7',
-  'js/core.js?v=5',
+  'js/i18n.js?v=8',
+  'js/icons.js?v=8',
+  'js/core.js?v=6',
+  'js/plan.js?v=1',
   'js/laser.js?v=1',
   'js/render.js?v=1',
   'js/blocks.js?v=4',
   'js/board.js?v=2',
-  'js/app.js?v=7',
-  'js/knowledge.js?v=4',
-  'js/sync.js?v=12',
+  'js/app.js?v=8',
+  'js/knowledge.js?v=5',
+  'js/safe.js?v=1',
+  'js/remind.js?v=1',
+  'js/day.js?v=1',
+  'js/sync.js?v=13',
   'js/draw.js?v=4',
-  'js/actions.js?v=1',
-  'js/lina.js?v=7',
+  'js/actions.js?v=2',
+  'js/lina.js?v=8',
   'view.html',
   'js/view.js?v=1',
   'vendor/katex.min.js?v=1',
@@ -47,7 +51,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   /* صفحة العرض العام ملف واحد مهما كان الرابط، فلا نخزن نسخة لكل رابط. */
-  const key = new URL(req.url).pathname.endsWith('/view.html') ? 'view.html' : req;
+  const path = new URL(req.url).pathname;
+  const key = path.endsWith('/view.html') ? 'view.html' : req.mode === 'navigate' && new URL(self.registration.scope).pathname === path ? './' : req;
   event.respondWith(
     caches.open(CACHE).then((cache) =>
       cache.match(key).then((hit) => {
@@ -59,4 +64,22 @@ self.addEventListener('fetch', (event) => {
       })
     )
   );
+});
+
+/* التذكيرات: الخادم يرسل عنوان المهمة ومعرّف صفحتها مشفرين لهذا الجهاز. */
+self.addEventListener('push', (event) => {
+  let x = {};
+  try { x = event.data.json(); } catch { /* رسالة بلا محتوى */ }
+  event.waitUntil(self.registration.showNotification(x.title || 'nooner', { body: 'nooner', tag: x.id, icon: 'icons/icon-192.png', data: { page: x.page } }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const page = (event.notification.data || {}).page || '';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => !new URL(c.url).pathname.endsWith('/view.html'));
+    if (!open) return self.clients.openWindow('./' + (page ? '#' + page : '?day'));
+    if (page) open.postMessage({ openPage: page });
+    return open.focus();
+  }));
 });

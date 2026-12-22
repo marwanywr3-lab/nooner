@@ -2,6 +2,13 @@
 (function (root) {
   'use strict';
   var PATHS = {
+    "bell": "<path d='M10.268 21a2 2 0 0 0 3.464 0' /><path d='M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326' />",
+    "history": "<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' /><path d='M3 3v5h5' /><path d='M12 7v5l4 2' />",
+    "repeat": "<path d='m17 2 4 4-4 4' /><path d='M3 11v-1a4 4 0 0 1 4-4h14' /><path d='m7 22-4-4 4-4' /><path d='M21 13v1a4 4 0 0 1-4 4H3' />",
+    "lock-open": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2' /><path d='M7 11V7a5 5 0 0 1 9.9-1' />",
+    "inbox": "<polyline points='22 12 16 12 14 15 10 15 8 12 2 12' /><path d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11' />",
+    "replace": "<path d='M14 4a1 1 0 0 1 1-1' /><path d='M15 10a1 1 0 0 1-1-1' /><path d='M21 4a1 1 0 0 0-1-1' /><path d='M21 9a1 1 0 0 1-1 1' /><path d='m3 7 3 3 3-3' /><path d='M6 10V5a2 2 0 0 1 2-2h2' /><rect x='3' y='14' width='7' height='7' rx='1' />",
+    "list-checks": "<path d='M13 5h8' /><path d='M13 12h8' /><path d='M13 19h8' /><path d='m3 17 2 2 4-4' /><path d='m3 7 2 2 4-4' />",
     "settings": "<path d='M20 7h-9' /><path d='M14 17H5' /><circle cx='17' cy='17' r='3' /><circle cx='7' cy='7' r='3' />",
     "laser": "<circle cx='17' cy='7' r='3' fill='currentColor' /><path d='M13 11 9 15' /><path d='m6.5 17.5-.5.5' /><path d='M3.5 20.5h.01' />",
     "video": "<path d='m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5' /><rect x='2' y='6' width='14' height='12' rx='2' />",
