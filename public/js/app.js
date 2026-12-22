@@ -1347,6 +1347,28 @@
     render();
   }
 
+  /* نافذة الإعدادات: المظهر يتغير فورًا وتبقى مفتوحة، وبقية الأوامر تغلقها. */
+  function openSettings() {
+    var pick = function (name, options) {
+      return el('div', { class: 'set-row', role: 'group', 'aria-label': name }, [el('span', { text: name }), el('div', { class: 'set-pick' }, options.map(function (o) {
+        return el('button', { class: o[1] ? 'on' : '', 'aria-pressed': String(o[1]), text: o[0], onclick: function () { if (o[1]) return; o[2](); openSettings(); } });
+      }))]);
+    };
+    var item = function (name, icon, run) { return el('button', { icon: icon, onclick: function () { dialog.close(); run(); } }, [el('span', { text: name })]); };
+    var ar = state.lang === 'ar', dark = state.theme === 'dark', more = window.NoonerKnow ? window.NoonerKnow.data() : [];
+    openDialog(t('settings'), [
+      el('h4', { text: t('setLook') }),
+      pick(t('setLang'), [['العربية', ar, switchLanguage], ['English', !ar, switchLanguage]]),
+      pick(t('setTheme'), [[t('dark'), dark, toggleTheme], [t('light'), !dark, toggleTheme]]),
+      pick(t('setText'), [[t('normalText'), !isBold(), toggleWeight], [t('heavyText'), isBold(), toggleWeight]]),
+      el('h4', { text: t('setData') }),
+      el('div', { class: 'list' }, [
+        item(t('backup'), 'download', backup),
+        item(t('restore'), 'upload', function () { $('#importFile').click(); })
+      ].concat(more.map(function (x) { return item(x.label, x.icon, x.run); }), [item(t('trash'), 'trash-2', openTrash), item(t('help'), 'circle-help', showHelp)]))
+    ]);
+  }
+
   function showHelp() {
     var list = el('div', { class: 'help' });
     [['/', 'help_slash'], ['Ctrl K', 'search'], ['Ctrl Z', 'help_undo'], ['Tab', 'indent'], ['# + Space', 'ph_h1'], ['[] + Space', 'k_todo'], ['- + Space', 'k_bullet']].forEach(function (row) {
@@ -1365,6 +1387,7 @@
   on('#appsBtn', openTemplates);
   on('#trashBtn', openTrash);
   on('#helpBtn', showHelp);
+  on('#settingsBtn', openSettings);
   on('#homeBtn', function () {
     var home = state.order.filter(function (id) { return C.isLive(state, id) && !state.pages[id].parentId; })[0];
     if (home) openPage(home);
@@ -1378,6 +1401,7 @@
   on('#workspaceBtn', function (e) {
     e.stopPropagation();
     showMenu(this.getBoundingClientRect(), [
+      { label: t('settings'), icon: 'settings', run: openSettings },
       { label: t('otherLanguage'), icon: 'languages', run: switchLanguage },
       { label: t('theme'), icon: state.theme === 'dark' ? 'sun' : 'moon', run: toggleTheme },
       { label: isBold() ? t('lightText') : t('boldText'), icon: 'bold', run: toggleWeight },
@@ -1441,7 +1465,7 @@
     toggleTheme: function () { toggleTheme(); },
     trash: function (id) { C.trashPage(state, id); save(); render(); },
     dialog: openDialog, closeDialog: function () { dialog.close(); }, search: function () { openSearch(); }, download: download, copy: copyText,
-    save: save, render: render, templates: openTemplates, backup: backup, language: switchLanguage, iconOf: iconOf, titleOf: titleOf,
+    save: save, render: render, templates: openTemplates, settings: openSettings, backup: backup, language: switchLanguage, iconOf: iconOf, titleOf: titleOf,
     addPage: function (data) { return newPage(null, data); },
     setTitle: function (text) { current().title = text; touch(); renderHeader(); renderTree(); },
     /* يستبدل الحالة بنسخة جاءت من المزامنة، ويحفظها محليًا دون إعادة إرسالها. */
