@@ -307,15 +307,15 @@
     var kids = C.children(state, page.id);
     var open = !!expanded[page.id];
     var row = el('div', { class: 'row' + (page.id === state.currentId ? ' current' : '') + (withKids && kids.length ? ' parent' : '') });
-    row.style.paddingInlineStart = (depth * 14) + 'px';
-    var lead = el('button', { class: 'lead', 'aria-label': t('showSubpages'), onclick: function () {
-      if (!withKids || !kids.length) { openPage(page.id); return; }
-      expanded[page.id] = !open; renderTree();
-    } }, [window.Icons.icon(iconOf(page)), window.Icons.icon(open ? 'chevron-down' : closedArrow(), 16)]);
-    row.appendChild(lead);
+    row.style.setProperty('--depth', depth);
+    /* السهم للصفحات التي تحتها صفحات فقط، مثل مستكشف الملفات. */
+    row.appendChild(withKids && kids.length
+      ? el('button', { class: 'lead', 'aria-label': t('showSubpages'), 'aria-expanded': String(open), icon: open ? 'chevron-down' : closedArrow(), size: 14, onclick: function () { expanded[page.id] = !open; renderTree(); } })
+      : el('span', { class: 'lead' }));
     var name = el('button', { class: 'name', onclick: function (e) { openPage(page.id, e.ctrlKey || e.metaKey); } }, [label(page)]);
     name.addEventListener('mousedown', function (e) { if (e.button === 1) { e.preventDefault(); openPage(page.id, true); } });
     row.appendChild(name);
+    if (page.board) row.appendChild(el('span', { class: 'filetag', text: t('ob_board') }));
     if (withKids) row.appendChild(el('button', { class: 'add', 'aria-label': t('subpageIn') + ' ' + titleOf(page), icon: 'plus', size: 16, onclick: function () { newPage(page.id); } }));
     var out = [row];
     if (withKids && open) kids.forEach(function (kid) { out = out.concat(pageRow(kid, depth + 1, true)); });
@@ -1313,6 +1313,16 @@
     document.body.classList.toggle(narrow ? 'side-open' : 'side-closed');
   }
 
+  /* سماكة الخط: عريض افتراضيًا، والاختيار محفوظ على الجهاز. */
+  var WEIGHT = 'nooner.weight.v1';
+  function isLight() { try { return localStorage.getItem(WEIGHT) === 'light'; } catch (e) { return false; } }
+  function applyWeight() { document.documentElement.dataset.weight = isLight() ? 'light' : 'bold'; }
+  function toggleWeight() {
+    try { localStorage.setItem(WEIGHT, isLight() ? 'bold' : 'light'); } catch (e) { /* ممتلئ */ }
+    applyWeight();
+  }
+  applyWeight();
+
   function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); }
 
   function backup() {
@@ -1347,12 +1357,11 @@
 
   var on = function (selector, handler) { $(selector).addEventListener('click', handler); };
   on('#newPageBtn', function () { newPage(null); });
-  on('#composeBtn', function () { newPage(null); });
+  on('#foldBtn', function () { expanded = {}; renderTree(); });
   on('#newTabBtn', function () { openSearch(true); });
   on('#searchBtn', function () { openSearch(); });
   on('#newBoardBtn', function () { newBoard(); });
   on('#templatesBtn', openTemplates);
-  on('#appsBtn', openTemplates);
   on('#trashBtn', openTrash);
   on('#helpBtn', showHelp);
   on('#homeBtn', function () {
@@ -1370,6 +1379,7 @@
     showMenu(this.getBoundingClientRect(), [
       { label: t('otherLanguage'), icon: 'languages', run: switchLanguage },
       { label: t('theme'), icon: state.theme === 'dark' ? 'sun' : 'moon', run: toggleTheme },
+      { label: isLight() ? t('ob_bold') : t('ob_light'), icon: 'bold', run: toggleWeight },
       { label: t('backup'), icon: 'download', run: backup },
       { label: t('restore'), icon: 'upload', run: function () { $('#importFile').click(); } },
       { label: t('trash'), icon: 'trash-2', run: openTrash }
@@ -1427,7 +1437,7 @@
     openPage: function (id) { openPage(id); },
     template: function (key) { var tpl = TEMPLATES.filter(function (x) { return x.key === key; })[0]; if (tpl) fromTemplate(tpl); },
     newBoard: function () { return newBoard(); },
-    toggleTheme: function () { toggleTheme(); },
+    toggleTheme: function () { toggleTheme(); }, toggleWeight: toggleWeight, isLight: isLight,
     trash: function (id) { C.trashPage(state, id); save(); render(); },
     dialog: openDialog, closeDialog: function () { dialog.close(); }, search: function () { openSearch(); }, download: download, copy: copyText,
     save: save, render: render, templates: openTemplates, backup: backup, language: switchLanguage, iconOf: iconOf, titleOf: titleOf,
