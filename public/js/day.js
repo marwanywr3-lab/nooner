@@ -199,7 +199,7 @@
 
   document.getElementById('dayBtn').addEventListener('click', open);
   document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyJ' && !document.querySelector('.rd.over, .sl') && !document.getElementById('dialog').open) { e.preventDefault(); capture(); }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyJ' && !document.querySelector('.rd.over, .sl') && !document.querySelector('dialog[open]')) { e.preventDefault(); capture(); }
   });
 
   window.NoonerDay = {

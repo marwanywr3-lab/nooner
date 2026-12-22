@@ -1376,7 +1376,7 @@
       el('div', { class: 'list' }, [
         item(t('backup'), 'download', backup),
         item(t('restore'), 'upload', function () { $('#importFile').click(); })
-      ].concat(more.map(function (x) { return item(x.label, x.icon, x.run); }), [item(t('trash'), 'trash-2', openTrash), item(t('help'), 'circle-help', showHelp)]))
+      ].concat(more.map(function (x) { return item(x.label, x.icon, x.run); }), (window.NoonerTour ? [item(window.NoonerTour.label(), 'presentation', window.NoonerTour.open)] : []).concat([item(t('trash'), 'trash-2', openTrash), item(t('help'), 'circle-help', showHelp)])))
     ]);
   }
 
@@ -1385,7 +1385,7 @@
     [['/', 'help_slash'], ['Ctrl K', 'search'], ['Ctrl J', 'help_capture'], ['Ctrl Z', 'help_undo'], ['Tab', 'indent'], ['# + Space', 'ph_h1'], ['[] + Space', 'k_todo'], ['- + Space', 'k_bullet']].forEach(function (row) {
       list.appendChild(el('div', {}, [el('kbd', { dir: 'ltr', text: row[0] }), el('span', { text: t(row[1]) })]));
     });
-    openDialog(t('help'), [list, el('p', { class: 'muted', text: t('localNote') })]);
+    openDialog(t('help'), [list, el('p', { class: 'muted', text: t('localNote') })], window.NoonerTour ? [el('button', { class: 'btn primary', text: window.NoonerTour.label(), onclick: window.NoonerTour.open })] : []);
   }
 
   var on = function (selector, handler) { $(selector).addEventListener('click', handler); };
