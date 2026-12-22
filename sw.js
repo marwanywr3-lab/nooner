@@ -1,6 +1,6 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v21';
+const CACHE = 'nooner-v22';
 const FILES = [
   './',
   'index.html',
@@ -29,8 +29,9 @@ const FILES = [
   'icons/icon-512.png'
 ];
 
+/* نتجاوز ذاكرة المتصفح المؤقتة، وإلا حفظنا صفحة قديمة مع إصدار جديد. */
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -50,7 +51,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE).then((cache) =>
       cache.match(key).then((hit) => {
-        const fresh = fetch(req).then((res) => {
+        const fresh = (req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then((res) => {
           if (res.ok) cache.put(key, res.clone());
           return res;
         }).catch(() => hit);
