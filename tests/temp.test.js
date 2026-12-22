@@ -52,13 +52,34 @@ test('الخادم يحذف المنتهية بالمنبّه ويضبط الت�
   const storage = { at: null, get: async (k) => data.get(k), put: async (k, v) => { data.set(k, v); }, delete: async (k) => data.delete(k), async setAlarm(t) { this.at = t; } };
   const room = new SyncRoom({ storage });
   const soon = Date.now() + 3600000;
-  const state = { pages: { a: { expiresAt: 1, parentId: null, title: 'secret' }, b: { expiresAt: soon, parentId: 'a' }, c: {} }, order: ['a', 'b', 'c'] };
+  const state = { pages: { a: { expiresAt: soon - 1000, parentId: null, title: 'secret' }, b: { expiresAt: soon, parentId: 'a' }, c: {} }, order: ['a', 'b', 'c'] };
   await room.fetch(new Request('https://room/state', { method: 'PUT', body: JSON.stringify({ state, baseVersion: 0 }) }));
-  await room.alarm();
+  await room.expire(soon - 500);
   const after = await room.load();
   assert.equal(after.version, 2);
   assert.deepEqual(after.state.order, ['b', 'c']);
   assert.equal(after.state.pages.b.parentId, null);
   assert.ok(!JSON.stringify([...data.values()]).includes('secret'));
   assert.equal(storage.at, soon);
+});
+
+test('الخادم لا يقبل إسقاط المدة ولا عودة ما انتهى من تطبيق قديم', async () => {
+  const data = new Map();
+  const storage = { get: async (k) => data.get(k), put: async (k, v) => { data.set(k, v); }, delete: async (k) => data.delete(k), async setAlarm() {} };
+  const room = new SyncRoom({ storage });
+  const send = async (pages) => {
+    const { version } = await room.load();
+    const res = await room.fetch(new Request('https://room/state', { method: 'PUT', body: JSON.stringify({ state: { pages, order: Object.keys(pages) }, baseVersion: version }) }));
+    return res.json();
+  };
+  const soon = Date.now() + 3600000;
+  await send({ a: { updatedAt: 5, expiresAt: soon }, b: { updatedAt: 1, expiresAt: 1 } });
+  assert.deepEqual((await room.load()).state.order, ['a']);
+  await send({ a: { updatedAt: 5 } });
+  assert.equal((await room.load()).state.pages.a.expiresAt, soon);
+  const back = await send({ a: { updatedAt: 5 }, b: { updatedAt: 1 } });
+  assert.deepEqual(back.expired, ['b']);
+  assert.deepEqual((await room.load()).state.order, ['a']);
+  await send({ a: { updatedAt: 6 } });
+  assert.equal((await room.load()).state.pages.a.expiresAt, undefined);
 });

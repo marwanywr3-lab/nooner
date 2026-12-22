@@ -58,9 +58,39 @@ export class SyncRoom {
         for (const p of Object.values(pages)) if (p && p.parentId === id) p.parentId = parent;
       }
       current.state.order = (current.state.order || []).filter((id) => pages[id]);
+      await this.bury(gone);
       await this.save({ version: current.version + 1, state: current.state });
     }
     await this.schedule(current.state);
+  }
+
+  /* نتذكر معرّفات ما انتهت مدته، حتى لا يعيده جهاز يحمل نسخة قديمة. */
+  async bury(ids) {
+    const old = (await this.storage.get('expired')) || [];
+    await this.storage.put('expired', old.concat(ids).slice(-500));
+  }
+
+  /* يُطبق على كل ما يرفعه جهاز: المنتهي لا يعود، والمدة لا تسقط من تطبيق قديم لا يعرفها. */
+  async guard(state, stored, now) {
+    const pages = (state && state.pages) || {};
+    const before = (stored && stored.pages) || {};
+    const buried = new Set((await this.storage.get('expired')) || []);
+    const fresh = [];
+    const removed = [];
+    for (const id of Object.keys(pages)) {
+      const p = pages[id];
+      const was = before[id];
+      if (!p) continue;
+      if (was && was.expiresAt && !p.expiresAt && p.updatedAt === was.updatedAt) p.expiresAt = was.expiresAt;
+      if (!buried.has(id) && !(p.expiresAt <= now)) continue;
+      if (!buried.has(id)) fresh.push(id);
+      removed.push(id);
+      delete pages[id];
+      for (const q of Object.values(pages)) if (q && q.parentId === id) q.parentId = p.parentId;
+    }
+    if (fresh.length) await this.bury(fresh);
+    if (removed.length && state.order) state.order = state.order.filter((id) => pages[id]);
+    return removed;
   }
 
   async schedule(state) {
@@ -87,10 +117,11 @@ export class SyncRoom {
 
     const current = await this.load();
     if (Number(body.baseVersion) !== current.version) return json(409, current);
+    const expired = await this.guard(body.state, current.state, Date.now());
     const next = { version: current.version + 1, state: body.state };
     await this.save(next);
     await this.schedule(next.state);
-    return json(200, { version: next.version });
+    return json(200, expired.length ? { version: next.version, expired } : { version: next.version });
   }
 }
 

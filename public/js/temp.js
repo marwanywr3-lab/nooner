@@ -85,12 +85,16 @@
     N.toast(t('gone'));
   }
   setInterval(sweep, 10000);
+  function expire(ids) {
+    ids.forEach(function (id) { var p = N.state().pages[id]; if (p) p.expiresAt = 1; });
+    sweep();
+  }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sweep(); });
 
   document.getElementById('tempBtn').addEventListener('click', function () { ask(null); });
 
   window.NoonerTemp = {
-    ask: ask, show: show,
+    ask: ask, show: show, expire: expire,
     menu: function (p) { return [{ label: t('change'), icon: 'timer', run: function () { ask(p); } }]; },
     commands: function () { return [{ label: t('title'), icon: 'timer', run: function () { ask(null); } }]; }
   };

@@ -77,8 +77,11 @@
         return push();
       }
       if (!res.ok) throw new Error('sync ' + res.status);
-      version = (await res.json()).version;
+      var saved = await res.json();
+      version = saved.version;
       lastJson = json;
+      /* الخادم رفض ملاحظات انتهت مدتها (عادت من نسخة قديمة): نحذفها هنا أيضًا. */
+      if (saved.expired && root.NoonerTemp) root.NoonerTemp.expire(saved.expired);
     } catch (e) {
       /* نعيد المحاولة مع التغيير القادم */
     } finally {
