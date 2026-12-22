@@ -176,7 +176,7 @@
       var due = x.due, n = 0, t = (x.time || REMIND_AT).split(':');
       while (due && n++ < 40) {
         var d = date(due); d.setHours(+t[0], +t[1], 0, 0);
-        if (+d > end) break;
+        if (+d > end || (x.page.expiresAt && +d >= x.page.expiresAt)) break;
         if (+d > now) out.push({ id: x.id + '-' + due, at: +d, title: x.text.replace(/\s+/g, ' ').slice(0, 140), page: x.page.id });
         if (!x.rep) break;
         due = next(due, x.rep, +d < now ? plus(iso(new Date(now)), -1) : due, x.block.mday || Number(x.due.slice(8)));

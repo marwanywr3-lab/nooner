@@ -394,6 +394,7 @@
       renderBlocks();
     }
     if (window.NoonerSafe) window.NoonerSafe.gate(current());
+    if (window.NoonerTemp) window.NoonerTemp.show(current());
     if (window.NoonerDraw) window.NoonerDraw.refresh();
     if (window.NoonerKnow) window.NoonerKnow.afterRender(current());
     if (window.NoonerDay) window.NoonerDay.refresh();
@@ -1302,7 +1303,7 @@
         : { label: t('w_printPdf'), icon: 'printer', run: function () { window.print(); } },
       { label: t('exportMd'), icon: 'file-output', run: function () { download(titleOf(page).replace(/[\\/:*?"<>|]/g, '-') + '.md', pageMarkdown(), 'text/markdown;charset=utf-8'); } },
     ].filter(function (x) { return !page.lock || (window.NoonerSafe && window.NoonerSafe.isOpen(page.id)) || x.icon !== 'file-output'; })
-      .concat(window.NoonerDay ? window.NoonerDay.menu(page) : [], window.NoonerSafe ? window.NoonerSafe.menu(page) : [], window.NoonerKnow ? window.NoonerKnow.menu(page) : [], [
+      .concat(window.NoonerDay ? window.NoonerDay.menu(page) : [], window.NoonerSafe ? window.NoonerSafe.menu(page) : [], window.NoonerTemp ? window.NoonerTemp.menu(page) : [], window.NoonerKnow ? window.NoonerKnow.menu(page) : [], [
       { label: t('toTrash'), icon: 'trash-2', danger: true, run: function () { C.trashPage(state, page.id); state.currentId = page.parentId; save(); render(); toast(t('movedToTrash')); } }
     ]));
   });

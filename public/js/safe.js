@@ -57,12 +57,13 @@
     }).catch(function () {});
   }
   /* نسخة فورية قبل تغيير كبير (LINA، استبدال، مزامنة). */
-  function keep(p) { if (p && !p.lock) put(p.id, JSON.stringify(content(p)), p.updatedAt || Date.now()); }
+  function keep(p) { if (p && !p.lock && !p.expiresAt) put(p.id, JSON.stringify(content(p)), p.updatedAt || Date.now()); }
 
-  function seen(p) { if (!p.lock) mem[p.id] = { json: JSON.stringify(content(p)), at: (mem[p.id] || {}).at || 0, when: p.updatedAt }; }
+  function seen(p) { if (!p.lock && !p.expiresAt) mem[p.id] = { json: JSON.stringify(content(p)), at: (mem[p.id] || {}).at || 0, when: p.updatedAt }; }
   /* عند كل تعديل: إن مضت المدة نحفظ حال الصفحة قبل هذا التعديل. */
   function edited(p) {
     if (p.lock) { reseal(); return; }
+    if (p.expiresAt) return;
     var m = mem[p.id], now = Date.now();
     if (m && now - m.at > GAP) { put(p.id, m.json, m.when); m.at = now; }
     clearTimeout(later);
@@ -168,7 +169,8 @@
   function carry(old, next) {
     Object.keys(next.pages).forEach(function (id) {
       var a = old.pages[id], b = next.pages[id];
-      if (b.lock) { if (a && !a.lock) { drop(id); N.forget(id); } }
+      if (b.expiresAt) { if (a && !a.expiresAt) drop(id); }
+      else if (b.lock) { if (a && !a.lock) { drop(id); N.forget(id); } }
       else if (a && !a.lock && a.updatedAt !== b.updatedAt && JSON.stringify(content(a)) !== JSON.stringify(content(b))) keep(a);
     });
     Object.keys(open).forEach(function (id) {

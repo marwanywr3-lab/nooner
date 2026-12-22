@@ -597,3 +597,7 @@ dialog.tour { width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 2
 .tour-steps i { width: 7px; height: 7px; border-radius: 50%; background: var(--border-input); }
 .tour-steps i.on { background: var(--accent); }
 @media (max-height: 560px) { .tour-pic { height: 170px; } .tour p { min-height: 0; } }
+
+/* ---------- الملاحظات المؤقتة ---------- */
+#tempChip { align-self: flex-start; gap: 6px; margin: 0 0 8px; padding: 3px 10px; border: 1px solid var(--border-input); border-radius: 999px; font-size: 13px; color: var(--accent-text); }
+.due-quick .wk-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

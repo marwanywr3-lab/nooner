@@ -41,7 +41,33 @@ export class SyncRoom {
   }
 
   /* غرف التذكيرات (push:<id>) تستعمل نفس الصنف ببيانات مستقلة، والمنبّه لا يُضبط إلا فيها. */
-  async alarm() { await new PushBox(this.storage).alarm(); }
+  async alarm() {
+    if (await this.storage.get('meta')) await this.expire(Date.now());
+    else await new PushBox(this.storage).alarm();
+  }
+
+  /* الملاحظات المؤقتة تُحذف من الخادم في وقتها حتى لو لم يُفتح أي جهاز. */
+  async expire(now) {
+    const current = await this.load();
+    const pages = (current.state && current.state.pages) || {};
+    const gone = Object.keys(pages).filter((id) => pages[id] && pages[id].expiresAt <= now);
+    if (gone.length) {
+      for (const id of gone) {
+        const parent = pages[id].parentId;
+        delete pages[id];
+        for (const p of Object.values(pages)) if (p && p.parentId === id) p.parentId = parent;
+      }
+      current.state.order = (current.state.order || []).filter((id) => pages[id]);
+      await this.save({ version: current.version + 1, state: current.state });
+    }
+    await this.schedule(current.state);
+  }
+
+  async schedule(state) {
+    if (!this.storage.setAlarm) return;
+    const times = Object.values((state && state.pages) || {}).map((p) => p && p.expiresAt).filter((x) => x > 0);
+    if (times.length) await this.storage.setAlarm(Math.max(Math.min(...times), Date.now() + 1000));
+  }
 
   async fetch(request) {
     if (new URL(request.url).pathname === '/push') {
@@ -63,6 +89,7 @@ export class SyncRoom {
     if (Number(body.baseVersion) !== current.version) return json(409, current);
     const next = { version: current.version + 1, state: body.state };
     await this.save(next);
+    await this.schedule(next.state);
     return json(200, { version: next.version });
   }
 }
