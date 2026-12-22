@@ -447,6 +447,8 @@
       if (/^(---|\*\*\*|___)$/.test(s)) blocks.push(newBlock('divider'));
       else if ((m = s.match(/^(#{1,6})\s+(.*)$/))) add('h' + Math.min(3, m[1].length), m[2]);
       else if ((m = s.match(/^(?:[-*+]\s+)?\[([ xX]?)\]\s+(.*)$/))) { var dv = readDue(m[2]); add('todo', dv.text, { checked: /x/i.test(m[1]), due: dv.due, time: dv.time, rep: dv.rep }); }
+      /* نقطة لها موعد هي مهمة، حتى لو نُسي المربع [ ]. */
+      else if ((m = s.match(/^(?:[-*+•]|\d+[.)])\s+(.*)$/)) && readDue(m[1]).due) { var du = readDue(m[1]); add('todo', du.text, { due: du.due, time: du.time, rep: du.rep }); }
       else if ((m = s.match(/^[-*+•]\s+(.*)$/))) add('bullet', m[1]);
       else if ((m = s.match(/^\d+[.)]\s+(.*)$/))) add('number', m[1]);
       else if ((m = s.match(/^>\s?(.*)$/))) add('quote', m[1]);

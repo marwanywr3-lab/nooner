@@ -1,14 +1,14 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v26';
+const CACHE = 'nooner-v27';
 const FILES = [
   './',
   'index.html',
-  'styles.css?v=12',
+  'styles.css?v=13',
   'config.js',
   'js/i18n.js?v=8',
   'js/icons.js?v=8',
-  'js/core.js?v=6',
+  'js/core.js?v=7',
   'js/plan.js?v=1',
   'js/laser.js?v=1',
   'js/render.js?v=1',
@@ -18,7 +18,7 @@ const FILES = [
   'js/knowledge.js?v=5',
   'js/safe.js?v=1',
   'js/remind.js?v=1',
-  'js/day.js?v=1',
+  'js/day.js?v=2',
   'js/sync.js?v=13',
   'js/draw.js?v=4',
   'js/actions.js?v=2',
@@ -29,6 +29,7 @@ const FILES = [
   'icons/lina.png',
   'vendor/clerk-auth.js',
   'manifest.webmanifest',
+  'icons/logo.svg?v=1',
   'icons/icon-192.png',
   'icons/icon-512.png'
 ];
