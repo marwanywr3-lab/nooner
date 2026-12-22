@@ -15,15 +15,15 @@
     highlighter: { mult: 6, alpha: 0.32, cap: 'butt' },
     brush: { mult: 1.6, alpha: 1, cap: 'round' }
   };
-  var ORDER = ['pen', 'pencil', 'marker', 'highlighter', 'brush', 'eraser', 'move'];
+  var ORDER = ['pen', 'pencil', 'marker', 'highlighter', 'brush', 'laser', 'eraser', 'move'];
   var PALETTE = ['#f0efed', '#1d1d1d', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#a8a29e', '#7c4a2d'];
   var MAX_HISTORY = 40;
 
   var T = {
-    ar: { draw: 'رسم حر', pen: 'قلم حبر', pencil: 'قلم رصاص', marker: 'ماركر', highlighter: 'هايلايتر', brush: 'فرشاة',
+    ar: { draw: 'رسم حر', pen: 'قلم حبر', pencil: 'قلم رصاص', marker: 'ماركر', highlighter: 'هايلايتر', brush: 'فرشاة', laser: 'قلم مؤقت (يختفي بعد الرسم)',
       eraser: 'ممحاة', move: 'تحريك الصفحة', undo: 'تراجع', clear: 'مسح كل الرسم', done: 'تم', size: 'السماكة', color: 'لون مخصص',
       clearConfirm: 'تمسح كل الرسم في هذي الصفحة؟' },
-    en: { draw: 'Draw', pen: 'Pen', pencil: 'Pencil', marker: 'Marker', highlighter: 'Highlighter', brush: 'Brush',
+    en: { draw: 'Draw', pen: 'Pen', pencil: 'Pencil', marker: 'Marker', highlighter: 'Highlighter', brush: 'Brush', laser: 'Disappearing pen',
       eraser: 'Eraser', move: 'Move page', undo: 'Undo', clear: 'Clear all drawing', done: 'Done', size: 'Size', color: 'Custom color',
       clearConfirm: 'Clear all drawing on this page?' }
   };
@@ -245,6 +245,7 @@
   /* ---------- الواجهة ---------- */
 
   var ICONS = {
+    laser: '<g fill="none" stroke="#ff3b30" stroke-width="2.4" stroke-linecap="round"><circle cx="17" cy="7" r="3" fill="#ff3b30"/><path d="M13 11 9 15"/><path d="m6.5 17.5-.5.5" opacity=".6"/><path d="M3.5 20.5h.01" opacity=".35"/></g>',
     pen: '<path d="M4 15c6-8 10 6 16-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     pencil: '<path d="M4 15c6-8 10 6 16-4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>',
     marker: '<path d="M4 15c6-8 10 6 16-4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".88"/>',
@@ -398,6 +399,7 @@
     if (lang && lang.parentNode) lang.parentNode.insertBefore(drawBtn, lang);
     drawBtn.addEventListener('click', function () { setActive(!active); });
 
+    root.NoonerLaser.attach(live, function () { return active && settings.tool === 'laser'; }, function () { return { c: settings.color, w: settings.size + 2 }; });
     live.addEventListener('pointerdown', onDown);
     live.addEventListener('pointermove', onMove);
     live.addEventListener('pointerup', onUp);

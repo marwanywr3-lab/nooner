@@ -2,9 +2,9 @@
 (function (root) {
   'use strict';
 
-  var TYPES = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'code', 'divider', 'page', 'table', 'database', 'image', 'bookmark', 'timer', 'command', 'filetree'];
+  var TYPES = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'code', 'divider', 'page', 'table', 'database', 'image', 'bookmark', 'timer', 'command', 'filetree', 'video', 'math', 'tabs'];
   /* هذه الأنواع تحمل بياناتها في b.data بدل النص. */
-  var DATA_TYPES = ['table', 'database', 'image', 'bookmark', 'timer', 'command', 'filetree'];
+  var DATA_TYPES = ['table', 'database', 'image', 'bookmark', 'timer', 'command', 'filetree', 'video', 'math', 'tabs'];
   var COLORS = ['', 'gray', 'red', 'green', 'blue', 'yellow-bg', 'blue-bg'];
   var MAX_INDENT = 5;
   var ICONS = ['file', 'file-text', 'book-open', 'square-check', 'circle-check', 'calendar', 'lightbulb', 'target', 'rocket', 'briefcase', 'house', 'heart', 'star', 'chart-column', 'utensils', 'plane', 'folder', 'layout-dashboard', 'terminal', 'git-branch', 'code'];
@@ -44,7 +44,7 @@
   /* ---------- بيانات الكتل الجديدة: جداول وقواعد بيانات وصور وروابط ومؤقّت ---------- */
 
   var COL_TYPES = ['text', 'select', 'number', 'date', 'check'];
-  var VIEWS = ['table', 'board', 'calendar'];
+  var VIEWS = ['table', 'board', 'calendar', 'form'];
   var MAX_ROWS = 1000, MAX_COLS = 12, MAX_IMG = 700000;
   var HEX = /^#[0-9a-f]{6}$/i;
 
@@ -56,6 +56,9 @@
     if (type === 'timer') return { m: 25 };
     if (type === 'command') return { lines: [{ c: 'npm install', d: false }] };
     if (type === 'filetree') return { text: '' };
+    if (type === 'video') return { url: '' };
+    if (type === 'math') return { tex: '' };
+    if (type === 'tabs') return { tabs: [{ n: '1', x: '' }, { n: '2', x: '' }] };
     return {
       view: 'board',
       cols: [
@@ -77,10 +80,26 @@
     return /^https:\/\/[^\s"'<>]{1,1900}$/.test(v) ? v : '';
   }
 
+  /* يحوّل رابط يوتيوب أو فيميو إلى رابط تضمين آمن، أو يرجع '' لأي رابط آخر. */
+  function videoEmbed(url) {
+    var u = String(url || '').trim(), m;
+    if ((m = u.match(/^https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{11})/))) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+    if ((m = u.match(/^https:\/\/youtu\.be\/([A-Za-z0-9_-]{11})/))) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+    if ((m = u.match(/^https:\/\/(?:www\.)?youtube\.com\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})/))) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+    if ((m = u.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d{5,12})/))) return 'https://player.vimeo.com/video/' + m[1];
+    return '';
+  }
+
   function cleanData(type, d) {
     d = d && typeof d === 'object' ? d : {};
     if (type === 'timer') return { m: Math.round(num(d.m, 1, 180, 25)) };
     if (type === 'filetree') return { text: str(d.text, 6000) };
+    if (type === 'math') return { tex: str(d.tex, 2000) };
+    if (type === 'tabs') {
+      var tabs = (Array.isArray(d.tabs) ? d.tabs : []).slice(0, 10).map(function (x) { return { n: str(x && x.n, 60), x: str(x && x.x, 8000) }; });
+      return { tabs: tabs.length ? tabs : [{ n: '1', x: '' }] };
+    }
+    if (type === 'video') return { url: videoEmbed(d.url) ? String(d.url).trim().slice(0, 300) : '' };
     if (type === 'command') {
       var lines = (Array.isArray(d.lines) ? d.lines : []).slice(0, 60).map(function (l) { return { c: str(l && l.c, 500), d: !!(l && l.d === true) }; });
       return { lines: lines.length ? lines : [{ c: '', d: false }] };
@@ -171,6 +190,9 @@
     if (b.type === 'bookmark') return (d.title ? d.title + ' ' : '') + d.url;
     if (b.type === 'image') return d.cap;
     if (b.type === 'filetree') return d.text;
+    if (b.type === 'video') return d.url;
+    if (b.type === 'math') return d.tex;
+    if (b.type === 'tabs') return d.tabs.map(function (x) { return x.n + '\n' + x.x; }).join('\n');
     if (b.type === 'command') return d.lines.map(function (l) { return l.c; }).join('\n');
     return '';
   }
@@ -181,7 +203,8 @@
   }
 
   function pageText(page) {
-    return page.blocks.map(blockText).filter(Boolean).join('\n') + (page.board ? '\n' + boardText(page) : '');
+    var props = (page.props || []).map(function (p) { return p.k + ': ' + p.v; }).join('\n');
+    return (props ? props + '\n' : '') + page.blocks.map(blockText).filter(Boolean).join('\n') + (page.board ? '\n' + boardText(page) : '');
   }
 
   function defaultState() {
@@ -281,6 +304,7 @@
       title: top ? (source.title || (state.lang === 'ar' ? 'بلا عنوان' : 'Untitled')) + (state.lang === 'ar' ? ' (نسخة)' : ' (copy)') : source.title,
       icon: source.icon, blocks: cloneBlocks(source.blocks)
     });
+    if (source.props) copy.props = JSON.parse(JSON.stringify(source.props));
     if (source.ink) copy.ink = JSON.parse(JSON.stringify(source.ink));
     if (source.board) copy.board = JSON.parse(JSON.stringify(source.board));
     kids.forEach(function (kid) {
@@ -362,8 +386,13 @@
   function markdownToBlocks(md) {
     var lines = String(md).replace(/\r\n?/g, '\n').split('\n');
     var blocks = [];
-    var code = null;
+    var code = null, math = null;
     lines.forEach(function (line) {
+      if (math !== null) {
+        if (/^\s*\$\$\s*$/.test(line)) { blocks.push(newBlock('math', { data: { tex: math.join('\n') } })); math = null; } else math.push(line);
+        return;
+      }
+      if (code === null && /^\s*\$\$\s*$/.test(line)) { math = []; return; }
       if (code !== null) {
         if (/^\s*```/.test(line)) {
           blocks.push(newBlock('code', { html: escapeHtml(code.join('\n')) }));
@@ -387,6 +416,7 @@
       else if ((m = s.match(/^>\s?(.*)$/))) add('quote', m[1]);
       else add('text', s);
     });
+    if (math !== null) blocks.push(newBlock('math', { data: { tex: math.join('\n') } }));
     if (code !== null) blocks.push(newBlock('code', { html: escapeHtml(code.join('\n')) }));
     return blocks;
   }
@@ -428,6 +458,9 @@
         case 'image': return b.data.src && b.data.src.indexOf('https:') === 0 ? '![' + b.data.cap + '](' + b.data.src + ')' : '[' + (b.data.cap || 'image') + ']';
         case 'bookmark': return b.data.url ? '[' + (b.data.title || b.data.url) + '](' + b.data.url + ')' : '';
         case 'timer': return '';
+        case 'math': return '$$\n' + b.data.tex + '\n$$';
+        case 'tabs': return b.data.tabs.map(function (x) { return '**' + x.n + '**\n\n' + x.x; }).join('\n\n');
+        case 'video': return b.data.url ? '[Video](' + b.data.url + ')' : '';
         case 'filetree': return '```\n' + b.data.text + '\n```';
         case 'command': return '```sh\n' + b.data.lines.map(function (l) { return '$ ' + l.c; }).join('\n') + '\n```';
         case 'page': return pad + '→ ' + ((titleOf && titleOf(b.pageId)) || pageWord || 'Page');
@@ -523,6 +556,10 @@
       };
       var ink = cleanInk(p.ink);
       if (ink) state.pages[id].ink = ink;
+      var props = (Array.isArray(p.props) ? p.props : []).slice(0, 20).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { k: str(x.k, 60), v: str(x.v, 300) }; });
+      if (props.length) state.pages[id].props = props;
+      if (p.done === true) state.pages[id].done = true;
+      if (typeof p.pub === 'string' && /^[a-z0-9]{16}$/.test(p.pub)) state.pages[id].pub = p.pub;
       if (p.board && typeof p.board === 'object') state.pages[id].board = cleanBoard(p.board);
       state.order.push(id);
     });
@@ -575,7 +612,169 @@
     };
   }
 
+  /* ---------- شبكة المعرفة: روابط [[ ]]، الروابط العكسية، الوسوم، الرسم البياني ---------- */
+
+  function wikiLinks(text) {
+    var out = [], re = /\[\[([^\[\]\n]{1,200})\]\]/g, m;
+    while ((m = re.exec(String(text || '')))) {
+      var name = m[1].split('|')[0].split('#')[0].trim();
+      if (name && out.indexOf(name) < 0) out.push(name);
+    }
+    return out;
+  }
+
+  function findByTitle(state, title) {
+    var low = String(title).trim().toLowerCase();
+    if (!low) return null;
+    for (var i = 0; i < state.order.length; i++) {
+      var p = state.pages[state.order[i]];
+      if (p && isLive(state, p.id) && String(p.title || '').trim().toLowerCase() === low) return p;
+    }
+    return null;
+  }
+
+  function linksFrom(state, id) {
+    var page = state.pages[id], ids = [];
+    if (!page) return ids;
+    var add = function (target) { if (target && target.id !== id && isLive(state, target.id) && ids.indexOf(target.id) < 0) ids.push(target.id); };
+    wikiLinks(pageText(page)).forEach(function (name) { add(findByTitle(state, name)); });
+    page.blocks.forEach(function (b) { if (b.type === 'page' && b.pageId) add(state.pages[b.pageId]); });
+    return ids;
+  }
+
+  function backlinks(state, id) {
+    var me = state.pages[id], out = [];
+    if (!me) return out;
+    var title = String(me.title || '').trim().toLowerCase();
+    state.order.forEach(function (pid) {
+      var p = state.pages[pid];
+      if (!p || pid === id || !isLive(state, pid)) return;
+      var text = pageText(p);
+      var linked = title && wikiLinks(text).some(function (n) { return n.toLowerCase() === title; });
+      var viaBlock = p.blocks.some(function (b) { return b.type === 'page' && b.pageId === id; });
+      if (!linked && !viaBlock) return;
+      var at = title ? text.toLowerCase().indexOf('[[' + title) : -1;
+      out.push({ page: p, snippet: at >= 0 ? text.slice(Math.max(0, at - 40), at + 90).replace(/\s+/g, ' ') : '' });
+    });
+    return out;
+  }
+
+  /* صفحات تذكر عنوان هذه الصفحة نصيًا دون رابط [[ ]]. */
+  function unlinkedMentions(state, id) {
+    var me = state.pages[id], title = me ? String(me.title || '').trim().toLowerCase() : '';
+    if (title.length < 3) return [];
+    var linked = backlinks(state, id).map(function (b) { return b.page.id; });
+    return state.order.map(function (pid) { return state.pages[pid]; }).filter(function (p) {
+      return p && p.id !== id && isLive(state, p.id) && linked.indexOf(p.id) < 0 && pageText(p).toLowerCase().indexOf(title) >= 0;
+    });
+  }
+
+  var TAG_RE = /(^|[\s(])#([\p{L}\p{N}_-]{1,40})/gu;
+  function tagsOf(text) {
+    var out = [], m;
+    TAG_RE.lastIndex = 0;
+    while ((m = TAG_RE.exec(String(text || '')))) { var tg = m[2].toLowerCase(); if (!/^\d+$/.test(tg) && out.indexOf(tg) < 0) out.push(tg); }
+    return out;
+  }
+
+  function tagIndex(state) {
+    var map = {};
+    state.order.forEach(function (pid) {
+      var p = state.pages[pid];
+      if (!p || !isLive(state, pid)) return;
+      tagsOf(pageText(p)).forEach(function (tg) { (map[tg] = map[tg] || []).push(p.id); });
+    });
+    return Object.keys(map).map(function (tg) { return { tag: tg, pages: map[tg] }; }).sort(function (a, b) { return b.pages.length - a.pages.length || (a.tag < b.tag ? -1 : 1); });
+  }
+
+  /* الدورة: الصفحة الأم ثم صفحاتها الفرعية بترتيبها. الدرس يعيد دورته كاملة. */
+  function lessons(state, id) {
+    var page = state.pages[id];
+    if (!page) return [];
+    var kids = function (pid) { return children(state, pid).filter(function (p) { return !p.board; }); };
+    if (kids(id).length) return [page].concat(kids(id));
+    var parent = state.pages[page.parentId];
+    return parent && isLive(state, parent.id) && !parent.board ? [parent].concat(kids(parent.id)) : [page];
+  }
+
+  function graph(state) {
+    var nodes = [], edges = [], seen = {};
+    state.order.forEach(function (pid) { var p = state.pages[pid]; if (p && isLive(state, pid)) { nodes.push({ id: pid, title: p.title || '', board: !!p.board }); seen[pid] = true; } });
+    nodes.forEach(function (n) {
+      linksFrom(state, n.id).forEach(function (to) { if (seen[to]) edges.push([n.id, to]); });
+      var par = state.pages[n.id].parentId;
+      if (par && seen[par] && !edges.some(function (e) { return e[0] === par && e[1] === n.id; })) edges.push([par, n.id]);
+    });
+    return { nodes: nodes, edges: edges };
+  }
+
+  function dayTitle(d) {
+    d = d || new Date();
+    var z = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+  }
+
+  /* ---------- صيغ الجدول: =SUM(A1:A3) و =B2*C2 ---------- */
+
+  function colIndex(letters) { var n = 0; for (var i = 0; i < letters.length; i++) n = n * 26 + letters.charCodeAt(i) - 64; return n - 1; }
+  function colName(i) { var s = ''; i++; while (i > 0) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; }
+
+  /* ctx يحفظ نتائج الخلايا ويكشف الدوران (خلية تعتمد على نفسها) فلا يتكرر الحساب. */
+  function evalFormula(rows, text, ctx) {
+    ctx = ctx || { memo: {}, open: {}, depth: 0 };
+    var src = String(text).slice(1).replace(/\s+/g, '').toUpperCase(), pos = 0;
+    var cellNum = function (c, r) {
+      var raw = rows[r] && rows[r][c];
+      if (raw === undefined || raw === '') return 0;
+      if (String(raw).charAt(0) === '=') {
+        var key = c + ',' + r;
+        if (ctx.open[key] || ctx.depth > 200) return NaN;
+        if (!(key in ctx.memo)) { ctx.open[key] = true; ctx.depth++; ctx.memo[key] = evalFormula(rows, raw, ctx); ctx.depth--; ctx.open[key] = false; }
+        return ctx.memo[key];
+      }
+      var v = parseFloat(String(raw).replace(/,/g, ''));
+      return isNaN(v) ? 0 : v;
+    };
+    var refs = function (a, b) {
+      var ma = a.match(/^([A-Z]{1,2})(\d{1,3})$/), mb = b.match(/^([A-Z]{1,2})(\d{1,3})$/);
+      if (!ma || !mb) return null;
+      var c1 = colIndex(ma[1]), c2 = colIndex(mb[1]), r1 = +ma[2] - 1, r2 = +mb[2] - 1, out = [];
+      for (var r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) for (var c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) out.push(cellNum(c, r));
+      return out;
+    };
+    var fail = false;
+    function expr() { var v = term(); while (src[pos] === '+' || src[pos] === '-') { var op = src[pos++]; var w = term(); v = op === '+' ? v + w : v - w; } return v; }
+    function term() { var v = factor(); while (src[pos] === '*' || src[pos] === '/') { var op = src[pos++]; var w = factor(); v = op === '*' ? v * w : v / w; } return v; }
+    function factor() {
+      if (src[pos] === '-') { pos++; return -factor(); }
+      if (src[pos] === '(') { pos++; var v = expr(); if (src[pos] !== ')') fail = true; pos++; return v; }
+      var m = src.slice(pos).match(/^(\d+\.?\d*|\.\d+)/);
+      if (m) { pos += m[1].length; return parseFloat(m[1]); }
+      m = src.slice(pos).match(/^(SUM|AVG|MIN|MAX|COUNT)\(([A-Z]{1,2}\d{1,3}):([A-Z]{1,2}\d{1,3})\)/);
+      if (m) {
+        pos += m[0].length;
+        var list = refs(m[2], m[3]);
+        if (!list || !list.length) { fail = true; return 0; }
+        if (m[1] === 'SUM') return list.reduce(function (a, b) { return a + b; }, 0);
+        if (m[1] === 'AVG') return list.reduce(function (a, b) { return a + b; }, 0) / list.length;
+        if (m[1] === 'MIN') return Math.min.apply(null, list);
+        if (m[1] === 'MAX') return Math.max.apply(null, list);
+        return list.length;
+      }
+      m = src.slice(pos).match(/^([A-Z]{1,2})(\d{1,3})/);
+      if (m) { pos += m[0].length; return cellNum(colIndex(m[1]), +m[2] - 1); }
+      fail = true; pos = src.length + 1;
+      return 0;
+    }
+    var v = expr();
+    if (fail || pos !== src.length || !isFinite(v)) return NaN;
+    return Math.round(v * 1e6) / 1e6;
+  }
+
   var api = {
+    videoEmbed: videoEmbed, wikiLinks: wikiLinks, findByTitle: findByTitle, linksFrom: linksFrom, backlinks: backlinks,
+    unlinkedMentions: unlinkedMentions, tagsOf: tagsOf, tagIndex: tagIndex, graph: graph, dayTitle: dayTitle,
+    lessons: lessons, evalFormula: evalFormula, colName: colName,
     TYPES: TYPES, ICONS: ICONS, COLORS: COLORS, MAX_INDENT: MAX_INDENT, uid: uid, escapeHtml: escapeHtml, textOf: textOf,
     newBlock: newBlock, defaultState: defaultState, createPage: createPage, children: children,
     descendants: descendants, breadcrumbs: breadcrumbs, isLive: isLive, trashPage: trashPage,

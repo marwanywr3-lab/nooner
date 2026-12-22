@@ -389,6 +389,7 @@
       renderBlocks();
     }
     if (window.NoonerDraw) window.NoonerDraw.refresh();
+    if (window.NoonerKnow) window.NoonerKnow.afterRender(current());
   }
 
   function show(id, newTab) {
@@ -609,7 +610,8 @@
     ['code', 'code كود'], ['divider', 'divider line فاصل'], ['page', 'page صفحة'],
     ['table', 'table جدول'], ['database', 'database board kanban tasks calendar لوحة مهام تقويم'], ['image', 'image picture صورة'],
     ['bookmark', 'bookmark link url رابط'], ['timer', 'timer pomodoro focus مؤقت'], ['link', 'link page mention رابط صفحة'],
-    ['command', 'command shell terminal bash npm git أوامر'], ['filetree', 'file tree folders structure ملفات شجرة']
+    ['command', 'command shell terminal bash npm git أوامر'], ['filetree', 'file tree folders structure ملفات شجرة'],
+    ['video', 'video youtube vimeo فيديو يوتيوب'], ['math', 'math latex equation معادلة رياضيات'], ['tabs', 'tabs تبويبات']
   ];
 
   function openSlash(blockId, node, fromButton) {
@@ -1081,7 +1083,9 @@
     { key: 't_week', icon: 'square-check' }, { key: 't_study', icon: 'lightbulb' },
     { key: 't_board', icon: 'layout-dashboard', nav: 'nav_boards', special: 'board' }, { key: 't_tracker', icon: 'chart-column', special: 'tracker' },
     { key: 't_dev', icon: 'terminal', nav: 'nav_dev', special: 'dev' }, { key: 't_sprint', icon: 'git-branch', nav: 'nav_sprint', special: 'sprint' },
-    { key: 't_api', icon: 'code', special: 'api' }, { key: 't_bug', icon: 'target', special: 'bug' }, { key: 't_release', icon: 'rocket' }
+    { key: 't_api', icon: 'code', special: 'api' }, { key: 't_bug', icon: 'target', special: 'bug' }, { key: 't_release', icon: 'rocket' },
+    { key: 't_course', icon: 'book-open', nav: 'nav_course', special: 'course' }, { key: 't_crm', icon: 'briefcase', special: 'crm' },
+    { key: 't_habits', icon: 'heart', special: 'habits' }, { key: 't_goals', icon: 'target', special: 'goals' }, { key: 't_events', icon: 'calendar', special: 'events' }
   ];
 
   /* ---------- قوالب التخطيط للبرمجة ---------- */
@@ -1114,6 +1118,41 @@
       { n: t('w_severity'), t: 'select', o: [t('w_sLow'), t('w_sMed'), t('w_sHigh'), t('w_sCrit')] }, { n: t('w_reported'), t: 'date' }
     ], [[t('w_untitledItem') + ' 1', t('w_open'), t('w_sHigh'), '']]);
     return devPage('t_bug', 'target', [db]);
+  }
+
+  function crmTemplate() {
+    return devPage('t_crm', 'briefcase', [dbBlock('board', [
+      { n: t('w_name'), t: 'text' }, { n: t('w_status'), t: 'select', o: t('w_crmStages').split('|') }, { n: t('w_contact'), t: 'text' },
+      { n: t('w_value'), t: 'number' }, { n: t('w_followUp'), t: 'date' }
+    ], [])]);
+  }
+
+  function habitsTemplate() {
+    var days = t('w_days').split('|').map(function (d) { return { n: d, t: 'check' }; });
+    return devPage('t_habits', 'heart', [dbBlock('table', [{ n: t('w_habit'), t: 'text' }].concat(days), t('w_habitList').split('|').map(function (h) { return [h]; }))]);
+  }
+
+  function goalsTemplate() {
+    return devPage('t_goals', 'target', [dbBlock('table', [
+      { n: t('w_goal'), t: 'text' }, { n: t('w_status'), t: 'select', o: [t('w_s1'), t('w_s2'), t('w_s3')] },
+      { n: t('w_target'), t: 'number' }, { n: t('w_current'), t: 'number' }, { n: t('w_due'), t: 'date' }
+    ], [[t('w_goal') + ' 1', t('w_s1'), '100', '0', '']])]);
+  }
+
+  function eventsTemplate() {
+    return devPage('t_events', 'calendar', [dbBlock('calendar', [
+      { n: t('w_event'), t: 'text' }, { n: t('w_date'), t: 'date' }, { n: t('w_place'), t: 'text' }
+    ], [])]);
+  }
+
+  /* دورة: صفحة رئيسية وثلاثة دروس كصفحات فرعية، تُقرأ بالترتيب في وضع القراءة. */
+  function newCourse() {
+    var course = C.createPage(state, null, { title: t('t_course'), icon: 'book-open', blocks: templateBlocks(t('t_courseBody')) });
+    for (var i = 1; i <= 3; i++) {
+      var lesson = C.createPage(state, course.id, { title: t('w_lesson') + ' ' + i, icon: 'file-text', blocks: templateBlocks(t('w_lessonBody')).concat([C.newBlock('video'), C.newBlock('text')]) });
+      course.blocks.push(C.newBlock('page', { pageId: lesson.id }));
+    }
+    openPage(course.id);
   }
 
   function apiTemplate() {
@@ -1157,6 +1196,11 @@
     if (tpl.special === 'sprint') { newPage(null, sprintTemplate()); return; }
     if (tpl.special === 'bug') { newPage(null, bugTemplate()); return; }
     if (tpl.special === 'api') { newPage(null, apiTemplate()); return; }
+    if (tpl.special === 'course') { newCourse(); return; }
+    if (tpl.special === 'crm') { newPage(null, crmTemplate()); return; }
+    if (tpl.special === 'habits') { newPage(null, habitsTemplate()); return; }
+    if (tpl.special === 'goals') { newPage(null, goalsTemplate()); return; }
+    if (tpl.special === 'events') { newPage(null, eventsTemplate()); return; }
     newPage(null, { title: t(tpl.key), icon: tpl.icon, blocks: templateBlocks(t(tpl.key + 'Body')) });
   }
 
@@ -1248,8 +1292,9 @@
         ? { label: t('w_exportPng'), icon: 'download', run: function () { window.NoonerBoard.exportPng(); } }
         : { label: t('w_printPdf'), icon: 'printer', run: function () { window.print(); } },
       { label: t('exportMd'), icon: 'file-output', run: function () { download(titleOf(page).replace(/[\\/:*?"<>|]/g, '-') + '.md', pageMarkdown(), 'text/markdown;charset=utf-8'); } },
+    ].concat(window.NoonerKnow ? window.NoonerKnow.menu(page) : [], [
       { label: t('toTrash'), icon: 'trash-2', danger: true, run: function () { C.trashPage(state, page.id); state.currentId = page.parentId; save(); render(); toast(t('movedToTrash')); } }
-    ]);
+    ]));
   });
 
   $('#pageIcon').addEventListener('click', function (e) {
@@ -1384,6 +1429,8 @@
     newBoard: function () { return newBoard(); },
     toggleTheme: function () { toggleTheme(); },
     trash: function (id) { C.trashPage(state, id); save(); render(); },
+    dialog: openDialog, closeDialog: function () { dialog.close(); }, search: function () { openSearch(); }, download: download, copy: copyText,
+    save: save, render: render, templates: openTemplates, backup: backup, language: switchLanguage, iconOf: iconOf, titleOf: titleOf,
     addPage: function (data) { return newPage(null, data); },
     setTitle: function (text) { current().title = text; touch(); renderHeader(); renderTree(); },
     /* يستبدل الحالة بنسخة جاءت من المزامنة، ويحفظها محليًا دون إعادة إرسالها. */
