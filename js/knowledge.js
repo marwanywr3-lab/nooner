@@ -32,19 +32,85 @@
     if (focusLast) propsEl.querySelector('.prop:nth-last-child(2) input').focus();
   }
 
-  /* ---------- لوحة الروابط أسفل الصفحة ---------- */
+  /* ---------- اللوحة الجانبية: المحتويات والروابط والوسوم ---------- */
 
-  var panel = el('section', { id: 'links' });
-  document.getElementById('counts').after(panel);
+  var side = document.getElementById('rightbar'), PANE = 'nooner.pane.v1', pane = 'outline';
+  var panel = el('section', { id: 'links' }), outline = el('section', { id: 'outline', class: 'list' }), tagPane = el('section', { id: 'tagPane', class: 'list' });
+  var paneTabs = el('div', { class: 'pane-tabs', role: 'tablist' });
+  [paneTabs, outline, panel, tagPane].forEach(function (n) { side.appendChild(n); });
+  function drawPane() {
+    paneTabs.textContent = '';
+    [['outline', 'list', 'kn_toc'], ['links', 'link', 'ob_links'], ['tags', 'tag', 'kn_tags']].forEach(function (x) {
+      paneTabs.appendChild(el('button', { class: 'icon' + (pane === x[0] ? ' on' : ''), role: 'tab', 'aria-selected': String(pane === x[0]), icon: x[1], title: t(x[2]), 'aria-label': t(x[2]), onclick: function () { pane = x[0]; drawPane(); } }));
+    });
+    outline.hidden = pane !== 'outline'; panel.hidden = pane !== 'links'; tagPane.hidden = pane !== 'tags';
+    if (pane === 'tags') tagList(tagPane);
+  }
+  /* الاختيار محفوظ على الجهاز. في الشاشات الصغيرة تبدأ مغلقة دائمًا وتفتح فوق الصفحة. */
+  var small = matchMedia('(max-width: 1100px)');
+  function showSide(on, keep) {
+    side.hidden = !on;
+    document.getElementById('rightBtn').setAttribute('aria-expanded', String(on));
+    if (keep && !small.matches) try { localStorage.setItem(PANE, on ? '1' : '0'); } catch (e) { /* ممتلئ */ }
+  }
+  function saved() { try { return localStorage.getItem(PANE) !== '0'; } catch (e) { return true; } }
+  document.getElementById('rightBtn').addEventListener('click', function (e) { e.stopPropagation(); showSide(side.hidden, true); });
+  document.addEventListener('click', function (e) { if (small.matches && !side.hidden && e.target.isConnected && !side.contains(e.target)) showSide(false); });
+  small.addEventListener('change', function () { showSide(!small.matches && saved()); });
+  showSide(!small.matches && saved());
+
+  function drawOutline(page) {
+    outline.textContent = '';
+    page.blocks.forEach(function (b) {
+      var m = /^h([123])$/.exec(b.type), text = m && C.blockText(b).trim();
+      if (!text) return;
+      outline.appendChild(el('button', { class: 'lvl' + m[1], onclick: function () {
+        var n = blocksEl.querySelector('[data-id="' + b.id + '"]');
+        if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        if (small.matches) showSide(false);
+      } }, [el('span', { class: 'label', dir: 'auto', text: text })]));
+    });
+    if (!outline.children.length) outline.appendChild(el('p', { class: 'muted', text: t('ob_noHeads') }));
+  }
+  var typing = null;
+  blocksEl.addEventListener('input', function () { clearTimeout(typing); typing = setTimeout(function () { drawOutline(N.current()); }, 400); });
   function drawLinks(page) {
     var s = N.state();
     panel.textContent = '';
     var part = function (title, rows) { if (rows.length) panel.appendChild(el('div', { class: 'list' }, [el('h2', { text: title })].concat(rows))); };
-    part(t('kn_backlinks'), C.backlinks(s, page.id).map(function (b) { return row(b.page, b.snippet, function () { N.openPage(b.page.id); }); }));
+    var back = C.backlinks(s, page.id);
+    document.getElementById('linkCount').textContent = back.length + ' ' + t('ob_backCount');
+    part(t('kn_backlinks'), back.map(function (b) { return row(b.page, b.snippet, function () { N.openPage(b.page.id); }); }));
     part(t('kn_outgoing'), C.linksFrom(s, page.id).filter(function (id) { return !page.blocks.some(function (b) { return b.type === 'page' && b.pageId === id; }); }).map(function (id) { return row(s.pages[id], '', function () { N.openPage(id); }); }));
     part(t('kn_unlinked'), C.unlinkedMentions(s, page.id).slice(0, 20).map(function (p) { return row(p, '', function () { N.openPage(p.id); }); }));
+    if (!panel.children.length) panel.appendChild(el('p', { class: 'muted', text: t('ob_noLinks') }));
   }
   blocksEl.addEventListener('focusout', function () { setTimeout(function () { if (!blocksEl.contains(document.activeElement)) drawLinks(N.current()); }, 150); });
+
+  /* ---------- تلوين [[الروابط]] و#الوسوم أثناء الكتابة، بدون تغيير النص نفسه ---------- */
+
+  if (window.CSS && CSS.highlights && window.Highlight) {
+    var links = new Highlight(), marks = new Highlight(), queued = false;
+    CSS.highlights.set('nooner-link', links); CSS.highlights.set('nooner-tag', marks);
+    var paint = function () {
+      queued = false;
+      links.clear(); marks.clear();
+      blocksEl.querySelectorAll('.block:not([data-type="code"]) > .content').forEach(function (n) {
+        var walk = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), node;
+        while ((node = walk.nextNode())) {
+          var re = /\[\[[^\[\]\n]{1,200}\]\]|(?:^|\s)(#[\p{L}\p{N}_/-]*\p{L}[\p{L}\p{N}_/-]*)/gu, m;
+          while ((m = re.exec(node.nodeValue))) {
+            var r = new Range(), from = m[1] ? re.lastIndex - m[1].length : m.index;
+            r.setStart(node, from); r.setEnd(node, re.lastIndex);
+            (m[1] ? marks : links).add(r);
+          }
+        }
+      });
+    };
+    var queue = function () { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+    new MutationObserver(queue).observe(blocksEl, { childList: true, subtree: true, characterData: true });
+    queue();
+  }
 
   /* ---------- [[ : اقتراح الصفحات أثناء الكتابة ---------- */
 
@@ -113,7 +179,12 @@
   /* ---------- الوسوم والخريطة وملاحظة اليوم ---------- */
 
   function tags() {
-    var s = N.state(), list = el('div', { class: 'list' });
+    var list = el('div', { class: 'list' });
+    tagList(list);
+    N.dialog(t('kn_tags'), [list]);
+  }
+  function tagList(list) {
+    var s = N.state();
     var all = function () {
       list.textContent = '';
       var index = C.tagIndex(s);
@@ -127,7 +198,6 @@
       });
     };
     all();
-    N.dialog(t('kn_tags'), [list]);
   }
 
   function graph() {
@@ -277,7 +347,7 @@
     ].concat(menu(N.current()), [
       { label: t('templates'), icon: 'layout-template', run: N.templates }, { label: t('kn_import'), icon: 'upload', run: function () { file.click(); } },
       { label: t('kn_exportAll'), icon: 'download', run: exportAll }, { label: t('backup'), icon: 'download', run: N.backup },
-      { label: t('theme'), icon: 'sun', run: N.toggleTheme }, { label: t('otherLanguage'), icon: 'languages', run: N.language }, { label: t('trash'), icon: 'trash-2', run: click('trashBtn') }
+      { label: t('theme'), icon: 'sun', run: N.toggleTheme }, { label: t(N.isLight() ? 'ob_bold' : 'ob_light'), icon: 'bold', run: N.toggleWeight }, { label: t('otherLanguage'), icon: 'languages', run: N.language }, { label: t('trash'), icon: 'trash-2', run: click('trashBtn') }
     ]);
     var input = el('input', { type: 'search', placeholder: t('kn_palettePh'), 'aria-label': t('kn_palette') }), list = el('div', { class: 'list' }), at = 0, hits = all;
     var run = function (x) { N.closeDialog(); x.run(); };
@@ -301,8 +371,8 @@
     if (e.code === 'KeyP') { e.preventDefault(); palette(); }
     else if (e.code === 'KeyO') { e.preventDefault(); N.search(); }
   });
-  [['dailyBtn', daily], ['graphBtn', graph], ['tagsBtn', tags], ['cmdBtn', palette]].forEach(function (x) { document.getElementById(x[0]).addEventListener('click', x[1]); });
+  [['dailyBtn', daily], ['graphBtn', graph], ['tagsBtn', tags], ['cmdBtn', palette], ['readBtn', function () { if (!N.current().board) read(N.current()); }]].forEach(function (x) { document.getElementById(x[0]).addEventListener('click', x[1]); });
 
-  window.NoonerKnow = { menu: menu, afterRender: function (page) { closePop(); if (!page.board) { drawProps(page); drawLinks(page); } } };
+  window.NoonerKnow = { menu: menu, afterRender: function (page) { closePop(); if (!page.board) drawProps(page); drawLinks(page); drawOutline(page); drawPane(); } };
   window.NoonerKnow.afterRender(N.current());
 })();
