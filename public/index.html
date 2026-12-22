@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="nooner">
   <meta name="application-name" content="nooner">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <aside id="sidebar" aria-label="Pages" data-i18n-aria="pagesNav">
@@ -28,6 +28,7 @@
         <button type="button" id="templatesBtn" class="icon" data-icon="layout-template" aria-label="Templates" data-i18n-aria="apps"></button>
         <button type="button" id="trashBtn" class="icon" data-icon="trash-2" aria-label="Trash" data-i18n-aria="trash"></button>
       </div>
+      <button type="button" class="side-item" id="dayBtn" data-icon="sun"><span data-i18n="myDay">My Day</span></button>
       <button type="button" class="side-item" id="newPageBtn" data-icon="square-pen"><span data-i18n="newPage">New page</span></button>
       <button type="button" class="side-item" id="newBoardBtn" data-icon="layout-dashboard"><span data-i18n="w_newBoard">New whiteboard</span></button>
       <button type="button" class="side-item" id="dailyBtn" data-icon="calendar"><span data-i18n="kn_daily">Daily note</span></button>
@@ -96,20 +97,24 @@
   <dialog id="dialog"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/i18n.js?v=7"></script>
-  <script src="js/icons.js?v=7"></script>
-  <script src="js/core.js?v=5"></script>
+  <script src="js/i18n.js?v=8"></script>
+  <script src="js/icons.js?v=8"></script>
+  <script src="js/core.js?v=6"></script>
+  <script src="js/plan.js?v=1"></script>
   <script src="js/laser.js?v=1"></script>
   <script src="js/render.js?v=1"></script>
   <script src="config.js"></script>
   <script src="js/blocks.js?v=4"></script>
   <script src="js/board.js?v=2"></script>
-  <script src="js/app.js?v=7"></script>
-  <script src="js/knowledge.js?v=4"></script>
-  <script src="js/sync.js?v=12"></script>
+  <script src="js/app.js?v=8"></script>
+  <script src="js/knowledge.js?v=5"></script>
+  <script src="js/safe.js?v=1"></script>
+  <script src="js/remind.js?v=1"></script>
+  <script src="js/day.js?v=1"></script>
+  <script src="js/sync.js?v=13"></script>
   <script src="js/draw.js?v=4"></script>
-  <script src="js/actions.js?v=1"></script>
-  <script src="js/lina.js?v=7"></script>
+  <script src="js/actions.js?v=2"></script>
+  <script src="js/lina.js?v=8"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

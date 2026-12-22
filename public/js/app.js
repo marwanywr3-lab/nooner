@@ -86,10 +86,12 @@
     clearTimeout(saveTimer);
     saveTimer = null;
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      if (window.NoonerSafe) window.NoonerSafe.reseal();
+      localStorage.setItem(KEY, JSON.stringify(C.sealed(state)));
       $('#saveState').textContent = t('saved');
       saveFailed = false;
       if (window.NoonerSync) window.NoonerSync.changed();
+      if (window.NoonerRemind) window.NoonerRemind.changed();
     } catch (e) {
       $('#saveState').textContent = t('notSaved');
       if (!saveFailed) toast(t('saveFailed'));
@@ -105,16 +107,18 @@
 
   function touch() {
     current().updatedAt = Date.now();
+    if (window.NoonerSafe) window.NoonerSafe.edited(current());
     save();
   }
 
   var toastTimer;
-  function toast(message) {
+  function toast(message, action, run) {
     var t = $('#toast');
     t.textContent = message;
+    if (action) t.appendChild(el('button', { text: action, onclick: function () { t.classList.remove('show'); run(); } }));
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3500);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, action ? 8000 : 3500);
   }
 
   function el(tag, props, kids) {
@@ -234,7 +238,7 @@
       if (b.type === 'todo') {
         var check = el('input', { type: 'checkbox', 'aria-label': t('completeTask') });
         check.checked = b.checked;
-        check.addEventListener('change', function () { remember(); b.checked = check.checked; touch(); renderBlocks(); });
+        check.addEventListener('change', function () { remember(); if (check.checked && b.rep && window.NoonerDay) window.NoonerDay.complete(b); else b.checked = check.checked; touch(); renderBlocks(); });
         row.appendChild(check);
       }
 
@@ -250,6 +254,7 @@
         var content = el('div', { class: 'content', contenteditable: b.type === 'code' ? 'plaintext-only' : 'true', dir: b.type === 'code' ? 'ltr' : 'auto', role: 'textbox', 'aria-multiline': 'true', 'data-placeholder': t('ph_' + b.type) });
         content.innerHTML = sanitize(b.html, b.type);
         row.appendChild(content);
+        if (b.type === 'todo' && window.NoonerDay) row.appendChild(window.NoonerDay.chip(b, function () { touch(); renderBlocks(); }));
       }
       blocksEl.appendChild(row);
     });
@@ -388,13 +393,16 @@
       if (window.NoonerBoard) window.NoonerBoard.hide();
       renderBlocks();
     }
+    if (window.NoonerSafe) window.NoonerSafe.gate(current());
     if (window.NoonerDraw) window.NoonerDraw.refresh();
     if (window.NoonerKnow) window.NoonerKnow.afterRender(current());
+    if (window.NoonerDay) window.NoonerDay.refresh();
   }
 
   function show(id, newTab) {
     var previous = state.currentId;
     closeMenu();
+    if (window.NoonerDay) window.NoonerDay.close();
     state.currentId = id;
     syncTabs(previous, newTab);
     document.body.classList.remove('side-open');
@@ -673,6 +681,7 @@
       { label: t('outdent'), run: function () { indent(id, -1); } },
       { label: t('delete'), icon: 'trash-2', danger: true, run: function () { removeRange(id); } }
     ];
+    if (b.type === 'todo' && window.NoonerDay) entries.unshift({ label: window.NoonerDay.label('due'), icon: 'calendar', run: function () { window.NoonerDay.edit(b, function () { touch(); renderBlocks(); }); } });
     if (b.type !== 'divider' && b.type !== 'page' && !b.data) {
       entries.push({ group: t('turnInto') });
       KINDS.filter(function (k) { return k[0] !== b.type && k[0] !== 'divider' && k[0] !== 'link' && C.DATA_TYPES.indexOf(k[0]) < 0; }).forEach(function (k) {
@@ -1069,7 +1078,7 @@
         el('span', { class: 'name', icon: iconOf(p) }, [label(p)]),
         el('button', { class: 'btn', text: t('restoreOne'), onclick: function () { C.restorePage(state, p.id); save(); openPage(p.id); dialog.close(); } }),
         el('button', { class: 'btn danger', text: t('deleteForever'), onclick: function () {
-          confirmBox(t('confirmDelete', { name: titleOf(p) }), function () { C.deleteForever(state, p.id); save(); render(); openTrash(); });
+          confirmBox(t('confirmDelete', { name: titleOf(p) }), function () { [p.id].concat(C.descendants(state, p.id)).forEach(function (id) { if (window.NoonerSafe) window.NoonerSafe.drop(id); }); C.deleteForever(state, p.id); save(); render(); openTrash(); });
         } })
       ]));
     });
@@ -1292,7 +1301,8 @@
         ? { label: t('w_exportPng'), icon: 'download', run: function () { window.NoonerBoard.exportPng(); } }
         : { label: t('w_printPdf'), icon: 'printer', run: function () { window.print(); } },
       { label: t('exportMd'), icon: 'file-output', run: function () { download(titleOf(page).replace(/[\\/:*?"<>|]/g, '-') + '.md', pageMarkdown(), 'text/markdown;charset=utf-8'); } },
-    ].concat(window.NoonerKnow ? window.NoonerKnow.menu(page) : [], [
+    ].filter(function (x) { return !page.lock || (window.NoonerSafe && window.NoonerSafe.isOpen(page.id)) || x.icon !== 'file-output'; })
+      .concat(window.NoonerDay ? window.NoonerDay.menu(page) : [], window.NoonerSafe ? window.NoonerSafe.menu(page) : [], window.NoonerKnow ? window.NoonerKnow.menu(page) : [], [
       { label: t('toTrash'), icon: 'trash-2', danger: true, run: function () { C.trashPage(state, page.id); state.currentId = page.parentId; save(); render(); toast(t('movedToTrash')); } }
     ]));
   });
@@ -1328,7 +1338,7 @@
   function backup() {
     state.flags.backedUp = true;
     saveNow();
-    download('nooner-backup.json', JSON.stringify(state), 'application/json');
+    download('nooner-backup.json', JSON.stringify(C.sealed(state)), 'application/json');
     renderStart();
   }
 
@@ -1355,12 +1365,13 @@
       }))]);
     };
     var item = function (name, icon, run) { return el('button', { icon: icon, onclick: function () { dialog.close(); run(); } }, [el('span', { text: name })]); };
-    var ar = state.lang === 'ar', dark = state.theme === 'dark', more = window.NoonerKnow ? window.NoonerKnow.data() : [];
+    var ar = state.lang === 'ar', dark = state.theme === 'dark', more = (window.NoonerSafe ? window.NoonerSafe.data() : []).concat(window.NoonerKnow ? window.NoonerKnow.data() : []);
     openDialog(t('settings'), [
       el('h4', { text: t('setLook') }),
       pick(t('setLang'), [['العربية', ar, switchLanguage], ['English', !ar, switchLanguage]]),
       pick(t('setTheme'), [[t('dark'), dark, toggleTheme], [t('light'), !dark, toggleTheme]]),
       pick(t('setText'), [[t('normalText'), !isBold(), toggleWeight], [t('heavyText'), isBold(), toggleWeight]]),
+      el('div', {}, window.NoonerDay ? [window.NoonerDay.reminders(openSettings)] : []),
       el('h4', { text: t('setData') }),
       el('div', { class: 'list' }, [
         item(t('backup'), 'download', backup),
@@ -1371,7 +1382,7 @@
 
   function showHelp() {
     var list = el('div', { class: 'help' });
-    [['/', 'help_slash'], ['Ctrl K', 'search'], ['Ctrl Z', 'help_undo'], ['Tab', 'indent'], ['# + Space', 'ph_h1'], ['[] + Space', 'k_todo'], ['- + Space', 'k_bullet']].forEach(function (row) {
+    [['/', 'help_slash'], ['Ctrl K', 'search'], ['Ctrl J', 'help_capture'], ['Ctrl Z', 'help_undo'], ['Tab', 'indent'], ['# + Space', 'ph_h1'], ['[] + Space', 'k_todo'], ['- + Space', 'k_bullet']].forEach(function (row) {
       list.appendChild(el('div', {}, [el('kbd', { dir: 'ltr', text: row[0] }), el('span', { text: t(row[1]) })]));
     });
     openDialog(t('help'), [list, el('p', { class: 'muted', text: t('localNote') })]);
@@ -1418,7 +1429,7 @@
       var next;
       try { next = C.normalize(JSON.parse(text), sanitize); } catch (e) { next = null; }
       if (!next || !next.order.length) { toast(t('badBackup')); return; }
-      confirmBox(t('confirmImport', { n: next.order.length }), function () { state = next; histories = {}; window.I18n.apply(state.lang); nav = { back: [], forward: [] }; saveNow(); renderTemplates(); render(); });
+      confirmBox(t('confirmImport', { n: next.order.length }), function () { if (window.NoonerSafe) window.NoonerSafe.forgetAll(); state = next; histories = {}; window.I18n.apply(state.lang); nav = { back: [], forward: [] }; saveNow(); renderTemplates(); render(); });
     });
   });
 
@@ -1445,7 +1456,9 @@
     var mine = state.currentId;
     clearTimeout(saveTimer);
     saveTimer = null;
+    var before = state;
     state = load();
+    if (window.NoonerSafe) window.NoonerSafe.carry(before, state);
     window.I18n.apply(state.lang);
     renderTemplates();
     if (state.pages[mine]) state.currentId = mine;
@@ -1458,7 +1471,8 @@
   window.Nooner = {
     state: function () { return state; },
     current: current, sanitize: sanitize, saveNow: saveNow, touch: touch, moveBlock: moveBlock, undo: function () { step('undo'); },
-    toast: function (m) { toast(m); },
+    toast: function (m, action, run) { toast(m, action, run); }, closeMenu: function () { closeMenu(); },
+    forget: function (id) { delete histories[id]; },
     openPage: function (id) { openPage(id); },
     template: function (key) { var tpl = TEMPLATES.filter(function (x) { return x.key === key; })[0]; if (tpl) fromTemplate(tpl); },
     newBoard: function () { return newBoard(); },
@@ -1471,7 +1485,9 @@
     /* يستبدل الحالة بنسخة جاءت من المزامنة، ويحفظها محليًا دون إعادة إرسالها. */
     replace: function (next) {
       clearTimeout(saveTimer);
+      var before = state;
       state = C.normalize(next, sanitize);
+      if (window.NoonerSafe) window.NoonerSafe.carry(before, state);
       window.I18n.apply(state.lang);
       renderTemplates();
       histories = {};

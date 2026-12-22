@@ -7,7 +7,7 @@
   var DATA_TYPES = ['table', 'database', 'image', 'bookmark', 'timer', 'command', 'filetree', 'video', 'math', 'tabs'];
   var COLORS = ['', 'gray', 'red', 'green', 'blue', 'yellow-bg', 'blue-bg'];
   var MAX_INDENT = 5;
-  var ICONS = ['file', 'file-text', 'book-open', 'square-check', 'circle-check', 'calendar', 'lightbulb', 'target', 'rocket', 'briefcase', 'house', 'heart', 'star', 'chart-column', 'utensils', 'plane', 'folder', 'layout-dashboard', 'terminal', 'git-branch', 'code'];
+  var ICONS = ['file', 'inbox', 'file-text', 'book-open', 'square-check', 'circle-check', 'calendar', 'lightbulb', 'target', 'rocket', 'briefcase', 'house', 'heart', 'star', 'chart-column', 'utensils', 'plane', 'folder', 'layout-dashboard', 'terminal', 'git-branch', 'code'];
   /* أيقونات النسخة السابقة كانت رموزًا تعبيرية. */
   var OLD_ICONS = { '📄': 'file', '📝': 'file-text', '📚': 'book-open', '✅': 'square-check', '🗓️': 'calendar', '💡': 'lightbulb', '🎯': 'target', '🚀': 'rocket', '💼': 'briefcase', '🏠': 'house', '❤️': 'heart', '⭐': 'star', '📊': 'chart-column', '🍽️': 'utensils', '✈️': 'plane', '👋': 'file-text' };
 
@@ -38,7 +38,30 @@
     var b = { id: uid(), type: TYPES.indexOf(type) >= 0 ? type : 'text', html: '', indent: 0, color: '', checked: false, open: true, pageId: '' };
     Object.keys(props || {}).forEach(function (k) { if (k in b && k !== 'id' && k !== 'type') b[k] = props[k]; });
     if (DATA_TYPES.indexOf(b.type) >= 0) b.data = props && props.data ? props.data : defaultData(b.type, props && props.names);
+    if (b.type === 'todo') copyDue(b, props || {});
     return b;
+  }
+
+  /* موعد المهمة: لا نقبل إلا تاريخًا حقيقيًا، والوقت والتكرار لا معنى لهما بلا تاريخ. */
+  function isDay(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    var p = v.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
+    return p[0] > 1900 && d.getMonth() === p[1] - 1 && d.getDate() === p[2];
+  }
+  function copyDue(b, from) {
+    if (!isDay(from.due)) return;
+    b.due = from.due;
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(from.time)) b.time = from.time;
+    if (['day', 'week', 'month', 'year'].indexOf(from.rep) >= 0) b.rep = from.rep;
+    if (from.mday > 28 && from.mday <= 31) b.mday = Math.floor(from.mday);
+  }
+  var REP_WORDS = { day: 'daily', week: 'weekly', month: 'monthly', year: 'yearly' };
+  var DUE_RE = /\s*@due\((\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?(?:\s+(daily|weekly|monthly|yearly))?\)/;
+  function dueText(b) { return b.due ? ' @due(' + b.due + (b.time ? ' ' + b.time : '') + (b.rep ? ' ' + REP_WORDS[b.rep] : '') + ')' : ''; }
+  function readDue(text) {
+    var m = text.match(DUE_RE);
+    if (!m || !isDay(m[1])) return { text: text };
+    return { text: text.replace(DUE_RE, '').trim(), due: m[1], time: m[2] ? ('0' + m[2]).slice(-5) : '', rep: Object.keys(REP_WORDS).filter(function (k) { return REP_WORDS[k] === m[3]; })[0] || '' };
   }
 
   /* ---------- بيانات الكتل الجديدة: جداول وقواعد بيانات وصور وروابط ومؤقّت ---------- */
@@ -302,8 +325,9 @@
     var top = parentId === undefined;
     var copy = createPage(state, top ? source.parentId : parentId, {
       title: top ? (source.title || (state.lang === 'ar' ? 'بلا عنوان' : 'Untitled')) + (state.lang === 'ar' ? ' (نسخة)' : ' (copy)') : source.title,
-      icon: source.icon, blocks: cloneBlocks(source.blocks)
+      icon: source.icon, blocks: source.lock ? [] : cloneBlocks(source.blocks)
     });
+    if (source.lock) { copy.lock = Object.assign({}, source.lock); source = Object.assign({}, source, { props: null, ink: null, board: null }); }
     if (source.props) copy.props = JSON.parse(JSON.stringify(source.props));
     if (source.ink) copy.ink = JSON.parse(JSON.stringify(source.ink));
     if (source.board) copy.board = JSON.parse(JSON.stringify(source.board));
@@ -422,7 +446,7 @@
       };
       if (/^(---|\*\*\*|___)$/.test(s)) blocks.push(newBlock('divider'));
       else if ((m = s.match(/^(#{1,6})\s+(.*)$/))) add('h' + Math.min(3, m[1].length), m[2]);
-      else if ((m = s.match(/^(?:[-*+]\s+)?\[([ xX]?)\]\s+(.*)$/))) add('todo', m[2], { checked: /x/i.test(m[1]) });
+      else if ((m = s.match(/^(?:[-*+]\s+)?\[([ xX]?)\]\s+(.*)$/))) { var dv = readDue(m[2]); add('todo', dv.text, { checked: /x/i.test(m[1]), due: dv.due, time: dv.time, rep: dv.rep }); }
       else if ((m = s.match(/^[-*+•]\s+(.*)$/))) add('bullet', m[1]);
       else if ((m = s.match(/^\d+[.)]\s+(.*)$/))) add('number', m[1]);
       else if ((m = s.match(/^>\s?(.*)$/))) add('quote', m[1]);
@@ -460,7 +484,7 @@
         case 'h3': return '### ' + text;
         case 'bullet': case 'toggle': return pad + '- ' + text;
         case 'number': return pad + listNumber(blocks, i) + '. ' + text;
-        case 'todo': return pad + '- [' + (b.checked ? 'x' : ' ') + '] ' + text;
+        case 'todo': return pad + '- [' + (b.checked ? 'x' : ' ') + '] ' + text + dueText(b);
         case 'quote': case 'callout': return pad + '> ' + text;
         case 'code': return '```\n' + textOf(b.html) + '\n```';
         case 'divider': return '---';
@@ -538,6 +562,78 @@
     return out.length ? out : null;
   }
 
+  /* ---------- الصفحات المقفلة ----------
+     المحفوظ هو النص المشفر في page.lock فقط. المحتوى المفتوح يبقى في الذاكرة ولا يُكتب ولا يُرسل. */
+
+  function cleanLock(v) {
+    var b64 = function (x, max) { return typeof x === 'string' && x.length > 0 && x.length <= max && /^[A-Za-z0-9+\/]+={0,2}$/.test(x); };
+    return v && typeof v === 'object' && b64(v.s, 64) && b64(v.i, 64) && b64(v.c, 8000000) && v.n >= 100000 && v.n <= 5000000 ? { s: v.s, i: v.i, c: v.c, n: Math.floor(v.n) } : null;
+  }
+  function blank(page) { page.blocks = [newBlock('text')]; delete page.ink; delete page.props; return page; }
+
+  /* النسخة الوحيدة المسموح بخروجها من الذاكرة: حفظ، مزامنة، نسخة احتياطية. */
+  function sealed(state) {
+    var locked = state.order.filter(function (id) { return state.pages[id] && state.pages[id].lock; });
+    if (!locked.length) return state;
+    var pages = Object.assign({}, state.pages);
+    locked.forEach(function (id) { pages[id] = blank(Object.assign({}, pages[id])); pages[id].blocks[0].id = 'locked'; });
+    return Object.assign({}, state, { pages: pages });
+  }
+
+  /* ---------- البحث والاستبدال في كل الصفحات ---------- */
+
+  function replacer(find, repl) {
+    var tag = String(find).match(/^#([\p{L}\p{N}_-]{1,40})$/u), esc = function (x) { return x.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&').replace(/\s/g, '\\s'); };
+    var re = tag ? new RegExp('(^|[\\s(])#' + esc(tag[1]) + '(?![\\p{L}\\p{N}_-])', 'giu') : new RegExp(esc(String(find)), 'giu');
+    var to = tag && repl && repl[0] !== '#' ? '#' + repl : repl;
+    return function (text, count) {
+      return String(text).replace(re, function (all, lead) { count.n++; return (tag ? lead : '') + to; });
+    };
+  }
+  /* نستبدل في النص الظاهر فقط، ولا نلمس الوسوم ولا عناوين الروابط. */
+  function replaceHtml(html, run, count) {
+    return String(html || '').split(/(<[^>]*>)/).map(function (part) {
+      if (!part || part[0] === '<') return part;
+      var plain = part.replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+      var before = count.n, out = run(plain, count);
+      return count.n === before ? part : escapeHtml(out).replace(/\u00a0/g, '&nbsp;');
+    }).join('');
+  }
+
+  /* dry يعدّ فقط. يرجع {n, pages: [ids]}. onPage يُستدعى قبل تعديل كل صفحة لحفظ نسختها. */
+  function replaceAll(state, find, repl, dry, onPage) {
+    var total = { n: 0, pages: [] };
+    if (!String(find || '').trim()) return total;
+    var run = replacer(find, String(repl || ''));
+    state.order.forEach(function (id) {
+      var p = state.pages[id], count = { n: 0 };
+      if (!p || p.lock || !isLive(state, id)) return;
+      var c = JSON.parse(JSON.stringify({ title: p.title, blocks: p.blocks, props: p.props || [], board: p.board || null }));
+      var go = function (v) { return run(v, count); };
+      c.title = go(c.title).slice(0, 300);
+      c.props.forEach(function (x) { x.v = go(x.v).slice(0, 300); });
+      c.blocks.forEach(function (b) {
+        var d = b.data;
+        if (!d) { b.html = replaceHtml(b.html, run, count); return; }
+        if (b.type === 'table') d.rows = d.rows.map(function (r) { return r.map(go); });
+        else if (b.type === 'database') d.rows.forEach(function (r) { d.cols.forEach(function (col) { if (col.t === 'text' && typeof r.c[col.id] === 'string') r.c[col.id] = go(r.c[col.id]); }); });
+        else if (b.type === 'image') d.cap = go(d.cap);
+        else if (b.type === 'bookmark') d.title = go(d.title || '');
+        else if (b.type === 'tabs') d.tabs.forEach(function (x) { x.n = go(x.n); x.x = go(x.x); });
+        b.data = cleanData(b.type, d);
+      });
+      if (c.board) c.board.items.forEach(function (x) { if (typeof x.tx === 'string') x.tx = go(x.tx); });
+      if (!count.n) return;
+      total.n += count.n; total.pages.push(id);
+      if (dry) return;
+      if (onPage) onPage(p);
+      p.title = c.title; p.blocks = c.blocks; p.updatedAt = Date.now();
+      if (c.props.length) p.props = c.props;
+      if (c.board) p.board = c.board;
+    });
+    return total;
+  }
+
   function normalize(raw, clean) {
     var state = defaultState();
     if (!raw || typeof raw !== 'object' || !raw.pages || typeof raw.pages !== 'object') return state;
@@ -553,7 +649,7 @@
           html: typeof b.html === 'string' ? clean(b.html, b.type) : '',
           indent: Math.min(MAX_INDENT, Math.max(0, parseInt(b.indent, 10) || 0)),
           color: COLORS.indexOf(b.color) >= 0 ? b.color : '',
-          checked: b.checked === true, open: b.open !== false, pageId: safeId(b.pageId)
+          checked: b.checked === true, open: b.open !== false, pageId: safeId(b.pageId), due: b.due, time: b.time, rep: b.rep, mday: b.mday
         });
         if (DATA_TYPES.indexOf(out.type) >= 0) out.data = cleanData(out.type, b.data);
         if (safeId(b.id)) out.id = b.id;
@@ -572,8 +668,11 @@
       var props = (Array.isArray(p.props) ? p.props : []).slice(0, 20).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { k: str(x.k, 60), v: str(x.v, 300) }; });
       if (props.length) state.pages[id].props = props;
       if (p.done === true) state.pages[id].done = true;
+      if (p.inbox === true) state.pages[id].inbox = true;
+      var lock = cleanLock(p.lock);
+      if (lock) { state.pages[id].lock = lock; blank(state.pages[id]); }
       if (typeof p.pub === 'string' && /^[a-z0-9]{16}$/.test(p.pub)) state.pages[id].pub = p.pub;
-      if (p.board && typeof p.board === 'object') state.pages[id].board = cleanBoard(p.board);
+      if (!lock && p.board && typeof p.board === 'object') state.pages[id].board = cleanBoard(p.board);
       state.order.push(id);
     });
     /* يقطع الآباء المفقودين والحلقات. */
@@ -786,7 +885,7 @@
 
   var api = {
     videoEmbed: videoEmbed, wikiLinks: wikiLinks, findByTitle: findByTitle, linksFrom: linksFrom, backlinks: backlinks,
-    unlinkedMentions: unlinkedMentions, tagsOf: tagsOf, tagIndex: tagIndex, graph: graph, dayTitle: dayTitle,
+    unlinkedMentions: unlinkedMentions, tagsOf: tagsOf, tagIndex: tagIndex, graph: graph, dayTitle: dayTitle, isDay: isDay, sealed: sealed, replaceAll: replaceAll, dueText: dueText,
     lessons: lessons, evalFormula: evalFormula, colName: colName,
     TYPES: TYPES, ICONS: ICONS, COLORS: COLORS, MAX_INDENT: MAX_INDENT, uid: uid, escapeHtml: escapeHtml, textOf: textOf,
     newBlock: newBlock, defaultState: defaultState, createPage: createPage, children: children,

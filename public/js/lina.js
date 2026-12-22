@@ -245,6 +245,7 @@
         if (made.done.length) {
           msg.done = made.done;
           undos[msg.id] = made.undo;
+          Object.keys(made.undo.pages).forEach(function (id) { root.NoonerSafe.keepJson(id, made.undo.pages[id]); root.Nooner.forget(id); });
           msg.text = (msg.text || t('done')) + (made.failed ? '\n' + t('partial') : '');
           root.Nooner.save(); root.Nooner.render();
         } else msg.text = t('none');
@@ -374,6 +375,8 @@
       if (e.key === 'Escape') open(false);
     });
   }
+
+  root.NoonerLina = { ask: function (text) { newChat(); ask(text); } };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
