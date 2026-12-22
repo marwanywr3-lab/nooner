@@ -1,5 +1,6 @@
 /* LINA: مساعدة الذكاء الاصطناعي داخل nooner.
-   زر عائم يفتح لوحة محادثة جانبية. المحادثات محفوظة على الجهاز، وLINA تقرأ صفحاتك ومحادثاتك السابقة كسياق.
+   زر عائم يفتح لوحة محادثة جانبية. المحادثات محفوظة على الجهاز، وLINA تقرأ صفحاتك ومحادثاتك السابقة كسياق،
+   وتنشئ الصفحات وتعدّلها عبر actions.js.
    المفتاح على الـ Worker وليس هنا. الشعار: icons/lina.png. */
 (function (root) {
   var KEY = 'nooner.lina.v2';
@@ -17,14 +18,18 @@
       newChat: 'محادثة جديدة', history: 'المحادثات السابقة', noHistory: 'ما فيه محادثات سابقة.', untitled: 'محادثة جديدة',
       del: 'حذف', delConfirm: 'تحذف هذي المحادثة؟', thinking: 'LINA تفكر...',
       signin: 'سجّل دخول عشان تستخدم LINA.', fail: 'ما قدرت أرد الحين. حاول مرة ثانية.',
-      s1: 'لخّص آخر صفحاتي', s2: 'ابحث في ملاحظاتي', s3: 'اكتب لي خطة ليومي', s4: 'حوّل ملاحظاتي إلى مهام ومواعيد'
+      s1: 'لخّص آخر صفحاتي', s2: 'رتّب الصفحة المفتوحة', s3: 'أنشئ صفحة فيها خطة ليومي', s4: 'أنشئ صفحة مهام من ملاحظاتي',
+      created: 'أنشأت', edited: 'عدّلت', undo: 'تراجع', undone: 'تم التراجع', done: 'تم.', partial: 'بعض التعديلات لم تُنفَّذ.', none: 'لم يُنفَّذ أي تعديل. حدّد لي الصفحة وحاول مرة ثانية.',
+      undoAsk: 'تغيّرت الصفحة بعد تعديل LINA. التراجع يلغي تعديلاتك اللاحقة عليها أيضًا. تكمل؟'
     },
     en: {
       greet: 'How can I help you today?', placeholder: 'Ask LINA...', send: 'Send', close: 'Close',
       newChat: 'New chat', history: 'Previous chats', noHistory: 'No previous chats yet.', untitled: 'New chat',
       del: 'Delete', delConfirm: 'Delete this chat?', thinking: 'LINA is thinking...',
       signin: 'Sign in to use LINA.', fail: 'I could not answer right now. Please try again.',
-      s1: 'Summarize my recent pages', s2: 'Search my notes', s3: 'Plan my day', s4: 'Turn my notes into tasks and deadlines'
+      s1: 'Summarize my recent pages', s2: 'Tidy up the open page', s3: 'Create a page with a plan for my day', s4: 'Create a task page from my notes',
+      created: 'Created', edited: 'Edited', undo: 'Undo', undone: 'Undone', done: 'Done.', partial: 'Some changes could not be made.', none: 'No changes were made. Tell me which page and try again.',
+      undoAsk: 'The page changed after LINA edited it. Undo also removes your later edits to it. Continue?'
     }
   };
   function t(k) {
@@ -37,6 +42,7 @@
   var store = load();
   var fab, panel, log, input, sendBtn, status, titleEl, sideNew;
   var showingHistory = false;
+  var undos = {}; /* نسخ التراجع لهذه الجلسة فقط: معرّف الرسالة ← لقطات الصفحات */
 
   function load() {
     try {
@@ -71,28 +77,6 @@
       store.current = c.id;
     }
     return c;
-  }
-
-  function plain(html) {
-    if (!html) return '';
-    return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim();
-  }
-
-  /* نص الصفحات، الأحدث أولاً، ضمن الميزانية. */
-  function pagesContext() {
-    var all = root.Nooner.state().pages || {};
-    var pages = Object.keys(all).map(function (id) { return all[id]; });
-    pages.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    var out = [], total = 0;
-    pages.forEach(function (p) {
-      var body = root.Core ? root.Core.pageText(p) : (p.blocks || []).map(function (b) { return plain(b.html); }).filter(Boolean).join('\n');
-      if (p.board) body = '[لوح] ' + body;
-      var chunk = '## ' + (p.title || 'بدون عنوان') + '\n' + body;
-      if (total + chunk.length > PAGES_BUDGET) return;
-      total += chunk.length;
-      out.push(chunk);
-    });
-    return '# الصفحات\n' + out.join('\n\n');
   }
 
   /* ذاكرة المحادثات السابقة (غير الحالية): آخر رسائل كل محادثة، الأحدث أولاً. */
@@ -133,6 +117,43 @@
     b.setAttribute('dir', 'auto');
     log.appendChild(b);
     log.scrollTop = log.scrollHeight;
+  }
+
+  /* بطاقة ما فعلته LINA: رابط لكل صفحة وزر تراجع. */
+  function changes(m) {
+    var box = el('div', 'lina-done');
+    m.done.forEach(function (d) {
+      var b = el('button', 'lina-page', t(d.kind === 'created' ? 'created' : 'edited') + ': ' + (d.title || t('untitled')));
+      b.type = 'button';
+      b.setAttribute('dir', 'auto');
+      b.addEventListener('click', function () { var s = root.Nooner.state(); if (s.pages[d.id] && root.Core.isLive(s, d.id)) { root.Nooner.openPage(d.id); if (innerWidth < 760) open(false); } });
+      box.appendChild(b);
+    });
+    if (m.undone) box.appendChild(el('small', '', t('undone')));
+    else if (undos[m.id]) {
+      var u = el('button', 'lina-undo', t('undo'));
+      u.type = 'button';
+      u.addEventListener('click', function () {
+        var s = root.Nooner.state();
+        if (root.NoonerActions.changedSince(s, undos[m.id]) && !confirm(t('undoAsk'))) return;
+        root.NoonerActions.revert(s, undos[m.id]);
+        delete undos[m.id];
+        m.undone = true;
+        save();
+        root.Nooner.save(); root.Nooner.render();
+        render();
+      });
+      box.appendChild(u);
+    }
+    log.appendChild(box);
+    log.scrollTop = log.scrollHeight;
+  }
+  function show(m) { bubble(m.role, m.text); if (m.done && m.done.length) changes(m); }
+
+  /* ما فعلته LINA سابقًا يُرسل كملاحظة نصية كي تتذكره في الرد التالي. */
+  function sent(m) {
+    var note = (m.done || []).map(function (d) { return '\n[' + (m.undone ? 'تراجع المستخدم عن: ' : 'تم: ') + d.kind + ' "' + d.title + '" page_id ' + d.id + ']'; }).join('').slice(0, 1000);
+    return { role: m.role, text: m.text.slice(0, 4000 - note.length) + note };
   }
 
   function renderEmpty() {
@@ -181,7 +202,7 @@
     log.textContent = '';
     var c = chat();
     if (!c.messages.length) { renderEmpty(); return; }
-    c.messages.forEach(function (m) { bubble(m.role, m.text); });
+    c.messages.forEach(show);
   }
 
   function setBusy(busy) {
@@ -206,20 +227,32 @@
     try {
       var token = await root.NoonerSync.token();
       if (!token) throw new Error('signin');
+      var view = root.NoonerActions.context(root.Nooner.state(), PAGES_BUDGET);
       var res = await fetch(root.NoonerSync.syncUrl().replace(/\/$/, '') + '/api/ai', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: c.messages.slice(-SEND_LAST).map(function (m) { return { role: m.role, text: m.text }; }),
-          context: pagesContext() + chatsMemory()
+          messages: c.messages.slice(-SEND_LAST).map(sent),
+          context: view.text + chatsMemory(), tools: true, today: root.Core.dayTitle()
         })
       });
       if (!res.ok) throw new Error('http ' + res.status);
       var data = await res.json();
-      c.messages.push({ role: 'assistant', text: data.text });
+      var msg = { id: uid(), role: 'assistant', text: data.text || '' };
+      if (data.actions) {
+        if (document.activeElement && document.activeElement.closest('#page')) document.activeElement.blur();
+        var made = root.NoonerActions.apply(root.Nooner.state(), view, data.actions, root.Nooner.sanitize);
+        if (made.done.length) {
+          msg.done = made.done;
+          undos[msg.id] = made.undo;
+          msg.text = (msg.text || t('done')) + (made.failed ? '\n' + t('partial') : '');
+          root.Nooner.save(); root.Nooner.render();
+        } else msg.text = t('none');
+      }
+      c.messages.push(msg);
       c.updatedAt = Date.now();
       save();
-      if (store.current === c.id && !showingHistory) bubble('assistant', data.text);
+      if (store.current === c.id && !showingHistory) show(msg);
     } catch (e) {
       /* رسالة الخطأ لا تُحفظ، لكن سؤالك بقي في المحادثة */
       if (store.current === c.id && !showingHistory) bubble('error', e.message === 'signin' ? t('signin') : t('fail'));
