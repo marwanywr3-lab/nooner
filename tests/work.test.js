@@ -123,3 +123,46 @@ test('search, stats and markdown understand the new content', () => {
   assert.match(md, /Quarterly review/);
   assert.ok(C.stats([t, db]).words > 4);
 });
+
+test('formulas: chains, functions, errors and circular references', () => {
+  const rows = [['1', '2'], ['=A1+B1*2', '=SUM(A1:B1)'], ['=C9', 'text']];
+  assert.equal(C.evalFormula(rows, '=A2+B2'), 8);
+  assert.equal(C.evalFormula(rows, '=AVG(A1:B1)'), 1.5);
+  assert.equal(C.evalFormula(rows, '=-(A1+2)/2'), -1.5);
+  assert.ok(Number.isNaN(C.evalFormula(rows, '=1/0')));
+  assert.ok(Number.isNaN(C.evalFormula(rows, '=alert(1)')));
+  assert.ok(Number.isNaN(C.evalFormula([['=B1', '=A1']], '=A1')));
+  const nasty = Array.from({ length: 200 }, () => Array(20).fill('=SUM(A1:T200)'));
+  assert.ok(Number.isNaN(C.evalFormula(nasty, nasty[0][0])));
+});
+
+test('wiki links, backlinks, tags and graph', () => {
+  const s = C.defaultState();
+  const a = C.createPage(s, null, { title: 'Alpha', blocks: [C.newBlock('text', { html: 'see [[beta|the second]] #Idea' })] });
+  const b = C.createPage(s, null, { title: 'Beta', blocks: [C.newBlock('text', { html: 'alpha is here #idea #فكرة' })] });
+  assert.deepEqual(C.linksFrom(s, a.id), [b.id]);
+  assert.deepEqual(C.backlinks(s, b.id).map((x) => x.page.id), [a.id]);
+  assert.deepEqual(C.unlinkedMentions(s, a.id).map((p) => p.id), [b.id]);
+  assert.deepEqual(C.tagIndex(s).map((x) => [x.tag, x.pages.length]), [['idea', 2], ['فكرة', 1]]);
+  assert.deepEqual(C.graph(s).edges, [[a.id, b.id]]);
+  C.trashPage(s, a.id);
+  assert.equal(C.backlinks(s, b.id).length, 0);
+});
+
+test('lessons order, page fields and video links', () => {
+  const s = C.defaultState();
+  const course = C.createPage(s, null, { title: 'Course' });
+  const one = C.createPage(s, course.id, { title: '1' });
+  const two = C.createPage(s, course.id, { title: '2' });
+  assert.deepEqual(C.lessons(s, two.id).map((p) => p.id), [course.id, one.id, two.id]);
+  Object.assign(one, { done: true, pub: 'abcdefghijklmnop', props: [{ k: 'Status', v: '#draft' }, null] });
+  Object.assign(two, { done: 'yes', pub: '../x' });
+  const out = roundTrip(s).pages;
+  assert.equal(out[one.id].done, true);
+  assert.equal(out[one.id].pub, 'abcdefghijklmnop');
+  assert.deepEqual(out[one.id].props, [{ k: 'Status', v: '#draft' }]);
+  assert.equal('done' in out[two.id] || 'pub' in out[two.id], false);
+  assert.equal(C.videoEmbed('https://evil.test/embed/dQw4w9WgXcQ'), '');
+  assert.equal(C.videoEmbed('https://www.youtube.com/watch?t=3&v=dQw4w9WgXcQ'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+  assert.equal(C.markdownToBlocks('$$\nx^2\n$$')[0].data.tex, 'x^2');
+});

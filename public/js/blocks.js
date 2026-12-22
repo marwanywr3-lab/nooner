@@ -91,15 +91,30 @@
   function tableBlock(b, api, host) {
     var d = b.data, focus = { r: d.rows.length - 1, c: 0 };
     var redraw = function () { host.textContent = ''; tableBlock(b, api, host); };
+    /* خلية تبدأ بـ = تُحسب (SUM وAVG وMIN وMAX وCOUNT وA1+B2) وتعرض الناتج عند الخروج منها. */
+    var shown = function (raw) {
+      if (String(raw).charAt(0) !== '=') return raw;
+      var v = C.evalFormula(d.rows, raw);
+      return isNaN(v) ? '#ERR' : String(v);
+    };
+    var refreshFormulas = function () {
+      host.querySelectorAll('tr').forEach(function (tr, r) {
+        Array.prototype.forEach.call(tr.children, function (td, c) {
+          var box = td.firstChild;
+          if (box && box !== document.activeElement && String(d.rows[r][c]).charAt(0) === '=') box.textContent = shown(d.rows[r][c]);
+        });
+      });
+    };
     var tbl = el('table', { class: 'wtable' });
     d.rows.forEach(function (row, r) {
       var tr = el('tr');
       row.forEach(function (cell, c) {
         var td = el(d.h && r === 0 ? 'th' : 'td');
         var box = el('div', { class: 'wcell', contenteditable: 'plaintext-only', dir: 'auto', role: 'textbox', 'aria-label': (r + 1) + ',' + (c + 1) });
-        box.textContent = cell;
-        box.addEventListener('input', function () { d.rows[r][c] = box.textContent; api.touch(); });
-        box.addEventListener('focus', function () { focus = { r: r, c: c }; });
+        box.textContent = shown(cell);
+        box.addEventListener('input', function () { d.rows[r][c] = box.textContent; api.touch(); refreshFormulas(); });
+        box.addEventListener('focus', function () { focus = { r: r, c: c }; box.textContent = d.rows[r][c]; });
+        box.addEventListener('blur', function () { box.textContent = shown(d.rows[r][c]); });
         box.addEventListener('keydown', function (e) {
           if (e.key !== 'Tab' && e.key !== 'Enter') return;
           if (e.key === 'Enter' && e.shiftKey) return;
@@ -208,7 +223,7 @@
     var redraw = function () { host.textContent = ''; databaseBlock(b, api, host); };
     var select = colOf(d, 'select'), dateCol = colOf(d, 'date');
 
-    var views = el('div', { class: 'wk-tabs', role: 'tablist' }, [['table', 'table', 'w_viewTable'], ['board', 'kanban', 'w_viewBoard'], ['calendar', 'calendar', 'w_viewCal']].map(function (v) {
+    var views = el('div', { class: 'wk-tabs', role: 'tablist' }, [['table', 'table', 'w_viewTable'], ['board', 'kanban', 'w_viewBoard'], ['calendar', 'calendar', 'w_viewCal'], ['form', 'file-text', 'w_form']].map(function (v) {
       return el('button', { class: 'wk-tab' + (d.view === v[0] ? ' on' : ''), role: 'tab', 'aria-selected': String(d.view === v[0]), icon: v[1], size: 15, onclick: function () { d.view = v[0]; api.touch(); redraw(); } }, [el('span', { text: t(v[2]) })]);
     }));
     var add = btn(t('w_addItem'), 'plus', function () { api.remember(); var row = newRow(d, select && select.o && select.o[0] ? (function () { var o = {}; o[select.id] = select.o[0]; return o; })() : {}); api.touch(); editRow(d, row, api, redraw); }, 'primary');
@@ -218,9 +233,25 @@
     host.appendChild(body);
     var open = function (row) { editRow(d, row, api, redraw); };
 
-    if (d.view === 'board' && select) boardView(d, select, body, api, open, redraw);
+    if (d.view === 'form') formView(d, body, api, redraw);
+    else if (d.view === 'board' && select) boardView(d, select, body, api, open, redraw);
     else if (d.view === 'calendar' && dateCol) calendarView(d, dateCol, body, api, open, redraw, host);
     else tableView(d, body, api, redraw);
+  }
+
+  /* نموذج: يعبّي حقول الأعمدة ويضيف صفًا جديدًا للقاعدة عند الإرسال. */
+  function formView(d, body, api, redraw) {
+    var draft = { id: 'draft', c: {} };
+    var fields = d.cols.map(function (col) { return el('label', { class: 'wk-field' }, [el('span', { text: col.n }), fieldInput(d, col, draft, function () {})]); });
+    var send = btn(t('w_submit'), 'check', function () {
+      if (!Object.keys(draft.c).length) return;
+      api.remember();
+      newRow(d, draft.c);
+      api.touch();
+      api.toast(t('w_submitted'));
+      redraw();
+    }, 'primary');
+    body.appendChild(el('div', { class: 'wk-form' }, fields.concat([send])));
   }
 
   function tableView(d, body, api, redraw) {
@@ -514,7 +545,59 @@
 
   /* ---------- الواجهة العامة ---------- */
 
-  var RENDER = { table: tableBlock, database: databaseBlock, image: imageBlock, bookmark: bookmarkBlock, timer: timerBlock, command: commandBlock, filetree: filetreeBlock };
+  function videoBlock(b, api, host) {
+    var d = b.data;
+    var redraw = function () { host.textContent = ''; videoBlock(b, api, host); };
+    var embed = C.videoEmbed(d.url);
+    if (!embed) {
+      var input = el('input', { type: 'url', placeholder: t('w_videoPh'), dir: 'ltr' });
+      input.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var clean = C.cleanData('video', { url: input.value.trim() });
+        if (!clean.url) { api.toast(t('w_videoBad')); return; }
+        api.remember(); d.url = clean.url; api.touch(); redraw();
+      });
+      host.appendChild(el('div', { class: 'wk-drop' }, [input]));
+      return;
+    }
+    var frame = el('iframe', { class: 'vid-frame', src: embed, title: 'Video', loading: 'lazy', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin', allow: 'accelerometer; encrypted-media; picture-in-picture; fullscreen' });
+    host.appendChild(el('div', { class: 'wk-video-wrap' }, [frame, el('button', { class: 'wk-x', 'aria-label': t('delete'), icon: 'x', size: 14, onclick: function () { api.remember(); d.url = ''; api.touch(); redraw(); } })]));
+  }
+
+  /* معادلة LaTeX: تُكتب في الحقل وتظهر النتيجة تحته. */
+  function mathBlock(b, api, host) {
+    var d = b.data;
+    var view = el('div', { class: 'tex-view', dir: 'ltr' });
+    var area = el('textarea', { class: 'wk-tree', rows: '2', dir: 'ltr', spellcheck: 'false', placeholder: t('w_mathPh') });
+    area.value = d.tex;
+    var draw = function () { root.NoonerRender.math(view, d.tex); };
+    area.addEventListener('input', function () { d.tex = area.value.slice(0, 2000); api.touch(); draw(); });
+    host.appendChild(view);
+    host.appendChild(area);
+    draw();
+  }
+
+  function tabsBlock(b, api, host, at) {
+    var d = b.data, i = Math.min(at || 0, d.tabs.length - 1);
+    var redraw = function (n) { host.textContent = ''; tabsBlock(b, api, host, n); };
+    var bar = el('div', { class: 'wk-tabs' }, d.tabs.map(function (x, k) {
+      return el('button', { class: 'wk-tab' + (k === i ? ' on' : ''), text: x.n || '—', onclick: function () { redraw(k); } });
+    }));
+    if (d.tabs.length < 10) bar.appendChild(btn(t('w_addTab'), 'plus', function () { api.remember(); d.tabs.push({ n: String(d.tabs.length + 1), x: '' }); api.touch(); redraw(d.tabs.length - 1); }));
+    var name = el('input', { type: 'text', class: 'wk-tabname', dir: 'auto', 'aria-label': t('w_tabName'), value: d.tabs[i].n });
+    name.addEventListener('input', function () { d.tabs[i].n = name.value.slice(0, 60); api.touch(); bar.children[i].textContent = d.tabs[i].n || '—'; });
+    var area = el('textarea', { class: 'wk-tabtext', rows: '5', dir: 'auto', 'aria-label': t('w_tabText'), placeholder: t('w_tabText') });
+    area.value = d.tabs[i].x;
+    area.addEventListener('input', function () { d.tabs[i].x = area.value.slice(0, 8000); api.touch(); });
+    host.appendChild(bar);
+    var row = el('div', { class: 'wk-bar' }, [name]);
+    if (d.tabs.length > 1) row.appendChild(btn(t('delete'), 'trash-2', function () { api.remember(); d.tabs.splice(i, 1); api.touch(); redraw(0); }));
+    host.appendChild(row);
+    host.appendChild(area);
+  }
+
+  var RENDER = { math: mathBlock, tabs: tabsBlock, video: videoBlock, table: tableBlock, database: databaseBlock, image: imageBlock, bookmark: bookmarkBlock, timer: timerBlock, command: commandBlock, filetree: filetreeBlock };
 
   function render(b, api) {
     var host = el('div', { class: 'wk wk-' + b.type, 'data-bid': b.id, contenteditable: 'false' });

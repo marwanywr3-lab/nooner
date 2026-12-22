@@ -26,7 +26,7 @@ test('الدمج لا يترك مؤشرًا لصفحة غير موجودة', () 
 /* تخزين وهمي يحاكي ctx.storage في Durable Object */
 function memoryStorage() {
   const data = new Map();
-  return { get: async (k) => data.get(k), put: async (k, v) => { data.set(k, v); } };
+  return { get: async (k) => data.get(k), put: async (k, v) => { data.set(k, v); }, delete: async (k) => data.delete(k), data };
 }
 
 test('خادم المزامنة: يرفض بلا رمز، ويحفظ ويكشف التعارض', async () => {

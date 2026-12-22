@@ -1,20 +1,26 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v19';
+const CACHE = 'nooner-v20';
 const FILES = [
   './',
   'index.html',
-  'styles.css?v=6',
+  'styles.css?v=7',
   'config.js',
-  'js/i18n.js?v=3',
-  'js/icons.js?v=3',
-  'js/core.js?v=3',
-  'js/blocks.js?v=3',
-  'js/board.js?v=1',
-  'js/app.js?v=3',
+  'js/i18n.js?v=4',
+  'js/icons.js?v=4',
+  'js/core.js?v=4',
+  'js/laser.js?v=1',
+  'js/render.js?v=1',
+  'js/blocks.js?v=4',
+  'js/board.js?v=2',
+  'js/app.js?v=4',
+  'js/knowledge.js?v=1',
   'js/sync.js?v=12',
-  'js/draw.js?v=1',
+  'js/draw.js?v=2',
   'js/lina.js?v=6',
+  'view.html',
+  'js/view.js?v=1',
+  'vendor/katex.min.js?v=1',
   'icons/lina.png',
   'vendor/clerk-auth.js',
   'manifest.webmanifest',
@@ -38,11 +44,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  /* صفحة العرض العام ملف واحد مهما كان الرابط، فلا نخزن نسخة لكل رابط. */
+  const key = new URL(req.url).pathname.endsWith('/view.html') ? 'view.html' : req;
   event.respondWith(
     caches.open(CACHE).then((cache) =>
-      cache.match(req).then((hit) => {
+      cache.match(key).then((hit) => {
         const fresh = fetch(req).then((res) => {
-          if (res.ok) cache.put(req, res.clone());
+          if (res.ok) cache.put(key, res.clone());
           return res;
         }).catch(() => hit);
         return hit || fresh;

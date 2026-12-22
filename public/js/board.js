@@ -19,7 +19,7 @@
     ['sticky', 'sticky-note', 'w_toolSticky', 's'], ['text', 'type', 'w_toolText', 't'], null,
     ['rect', 'square', 'w_toolRect', 'r'], ['ellipse', 'circle', 'w_toolEllipse', 'o'], ['triangle', 'triangle', 'w_toolTriangle', ''],
     ['diamond', 'diamond', 'w_toolDiamond', 'd'], ['star', 'star', 'w_toolStar', ''], ['arrow', 'arrow-right', 'w_toolArrow', 'a'], ['line', 'minus', 'w_toolLine', 'l'], null,
-    ['pen', 'pencil', 'w_toolPen', 'p'], ['eraser', 'eraser', 'w_toolEraser', 'e'], ['connect', 'link', 'w_toolConnect', 'c'], ['image', 'image', 'w_toolImage', 'i']
+    ['pen', 'pencil', 'w_toolPen', 'p'], ['laser', 'laser', 'w_toolLaser', 'k'], ['eraser', 'eraser', 'w_toolEraser', 'e'], ['connect', 'link', 'w_toolConnect', 'c'], ['image', 'image', 'w_toolImage', 'i']
   ];
 
   var page = null, board = null;
@@ -759,6 +759,7 @@
     ]);
     section.appendChild(styleBar); section.appendChild(zoom);
 
+    root.NoonerLaser.attach(vp, function () { return tool === 'laser' && !space; });
     vp.addEventListener('pointerdown', onDown);
     vp.addEventListener('pointermove', onMove);
     vp.addEventListener('pointerup', onUp);

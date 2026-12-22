@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="nooner">
   <meta name="application-name" content="nooner">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <aside id="sidebar" aria-label="Pages" data-i18n-aria="pagesNav">
@@ -30,6 +30,10 @@
       </div>
       <button type="button" class="side-item" id="newPageBtn" data-icon="square-pen"><span data-i18n="newPage">New page</span></button>
       <button type="button" class="side-item" id="newBoardBtn" data-icon="layout-dashboard"><span data-i18n="w_newBoard">New whiteboard</span></button>
+      <button type="button" class="side-item" id="dailyBtn" data-icon="calendar"><span data-i18n="kn_daily">Daily note</span></button>
+      <button type="button" class="side-item" id="graphBtn" data-icon="network"><span data-i18n="kn_graph">Graph view</span></button>
+      <button type="button" class="side-item" id="tagsBtn" data-icon="tag"><span data-i18n="kn_tags">Tags</span></button>
+      <button type="button" class="side-item" id="cmdBtn" data-icon="terminal"><span data-i18n="kn_palette">Commands</span><kbd dir="ltr">Ctrl+P</kbd></button>
       <nav id="favorites"></nav>
       <h2 data-i18n="private">Private</h2>
       <nav id="tree"></nav>
@@ -91,15 +95,18 @@
   <dialog id="dialog"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/i18n.js?v=3"></script>
-  <script src="js/icons.js?v=3"></script>
-  <script src="js/core.js?v=3"></script>
+  <script src="js/i18n.js?v=4"></script>
+  <script src="js/icons.js?v=4"></script>
+  <script src="js/core.js?v=4"></script>
+  <script src="js/laser.js?v=1"></script>
+  <script src="js/render.js?v=1"></script>
   <script src="config.js"></script>
-  <script src="js/blocks.js?v=3"></script>
-  <script src="js/board.js?v=1"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/blocks.js?v=4"></script>
+  <script src="js/board.js?v=2"></script>
+  <script src="js/app.js?v=4"></script>
+  <script src="js/knowledge.js?v=1"></script>
   <script src="js/sync.js?v=12"></script>
-  <script src="js/draw.js?v=1"></script>
+  <script src="js/draw.js?v=2"></script>
   <script src="js/lina.js?v=6"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
