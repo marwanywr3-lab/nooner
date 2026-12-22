@@ -9,7 +9,7 @@
       noTime: 'Without a time, the reminder comes at 9:00 AM.', tomorrow: 'Tomorrow', yesterday: 'Yesterday', nextOn: 'Done. Next: {d}', done: 'Done', undo: 'Undo', noDone: 'Open the page to update this row.', more: '{n} more on their pages', finish: 'Complete {x}',
       rem: 'Reminders', remOn: 'Turn on', remOff: 'Turn off', remTest: 'Send a test', remSent: 'Test sent.', remFail: 'The test could not be sent. Try again.',
       st_off: 'Get an alert when a task is due.', st_push: 'On. Alerts arrive on this device even when nooner is closed.', st_local: 'On, but only while nooner is open. Sign in to get alerts when it is closed.', st_denied: 'Blocked in the browser. Allow notifications for this site, then try again.', st_install: 'On iPhone, add nooner to the Home Screen first, then open it from there.', st_none: 'This browser does not support notifications.',
-      lina: 'Turn into tasks with LINA', linaAsk: 'Turn the open page into clear tasks. Add them at the end of the same page under a "Tasks" heading, with a date only where the text mentions one. Do not change the rest.'
+      lina: 'Turn into tasks with LINA', linaAsk: 'Turn the open page into clear tasks. Add them at the end of the same page under a "Tasks" heading, each on its own line starting with - [ ]. Add @due with the date, the time and the repeat only where the text mentions them. Do not change the rest.'
     },
     ar: {
       day: 'يومي', late: 'متأخرة', today: 'اليوم', soon: 'الأيام السبعة القادمة', none: 'بلا موعد', empty: 'لا شيء مستحق اليوم.', add: 'أضف مهمة: أكلم سارة بكرة الساعة 5', addBtn: 'إضافة', capture: 'التقاط سريع', task: 'مهمة', note: 'ملاحظة', save: 'حفظ',
@@ -17,7 +17,7 @@
       noTime: 'بلا وقت محدد، يأتي التذكير الساعة 9:00 صباحًا.', tomorrow: 'بكرة', yesterday: 'أمس', nextOn: 'تم. الموعد القادم: {d}', done: 'تم', undo: 'تراجع', noDone: 'افتح الصفحة لتحديث هذا الصف.', more: '{n} أخرى في صفحاتها', finish: 'إنجاز {x}',
       rem: 'التذكيرات', remOn: 'تشغيل', remOff: 'إيقاف', remTest: 'إرسال تجربة', remSent: 'انرسلت التجربة.', remFail: 'ما انرسلت التجربة. حاول مرة ثانية.',
       st_off: 'يوصلك تنبيه وقت المهمة.', st_push: 'شغالة. يوصلك التنبيه على هذا الجهاز حتى والموقع مقفل.', st_local: 'شغالة، لكن فقط وnooner مفتوح. سجّل دخولك ليوصلك التنبيه وهو مقفل.', st_denied: 'محظورة في المتصفح. اسمح بالإشعارات لهذا الموقع ثم حاول مرة ثانية.', st_install: 'على الآيفون أضف nooner إلى الشاشة الرئيسية أولًا، ثم افتحه منها.', st_none: 'هذا المتصفح لا يدعم الإشعارات.',
-      lina: 'تحويل إلى مهام مع LINA', linaAsk: 'حوّلي الصفحة المفتوحة إلى مهام واضحة، وأضيفيها في آخر نفس الصفحة تحت عنوان "المهام"، مع موعد فقط لما ذُكر له موعد في النص. لا تغيّري بقية الصفحة.'
+      lina: 'تحويل إلى مهام مع LINA', linaAsk: 'حوّلي الصفحة المفتوحة إلى مهام واضحة، وأضيفيها في آخر نفس الصفحة تحت عنوان "المهام"، كل مهمة في سطر يبدأ بـ - [ ]. أضيفي @due بالتاريخ والوقت والتكرار فقط لما ذُكر له ذلك في النص. لا تغيّري بقية الصفحة.'
     }
   };
   function lang() { return window.I18n.lang(); }

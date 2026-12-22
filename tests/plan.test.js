@@ -41,6 +41,7 @@ test('الموعد يبقى بعد الحفظ وفي Markdown', () => {
   assert.deepEqual([b.html, b.due, b.time, b.rep], ['pay', '2026-12-25', '09:05', 'month']);
   assert.equal(C.blocksToMarkdown([b]), '- [ ] pay @due(2026-12-25 09:05 monthly)');
   assert.equal(C.markdownToBlocks('- [ ] pay @due(2026-02-31)')[0].due, undefined);
+  assert.deepEqual(C.markdownToBlocks('- pay @due(2026-12-25)\n- plain\n1. two @due(2026-12-26 14:00)').map((x) => [x.type, x.html, x.due]), [['todo', 'pay', '2026-12-25'], ['bullet', 'plain', undefined], ['todo', 'two', '2026-12-26']]);
   const n = C.normalize({ pages: { a: { blocks: [{ type: 'todo', due: '<b>', time: '9', rep: 'x' }, { type: 'text', due: '2026-12-25' }] } } }).pages.a.blocks;
   assert.ok(!('due' in n[0]) && !('time' in n[0]) && !('due' in n[1]));
 });
