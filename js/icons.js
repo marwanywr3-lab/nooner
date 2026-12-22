@@ -2,8 +2,6 @@
 (function (root) {
   'use strict';
   var PATHS = {
-    "chevrons-down-up": "<path d='m7 20 5-5 5 5' /><path d='m7 4 5 5 5-5' />",
-    "list": "<path d='M8 6h13' /><path d='M8 12h13' /><path d='M8 18h13' /><path d='M3 6h.01' /><path d='M3 12h.01' /><path d='M3 18h.01' />",
     "laser": "<circle cx='17' cy='7' r='3' fill='currentColor' /><path d='M13 11 9 15' /><path d='m6.5 17.5-.5.5' /><path d='M3.5 20.5h.01' />",
     "video": "<path d='m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5' /><rect x='2' y='6' width='14' height='12' rx='2' />",
     "tag": "<path d='M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z' /><circle cx='7.5' cy='7.5' r='.5' fill='currentColor' />",

@@ -63,8 +63,7 @@
     w_newBoard: 'New whiteboard', w_board: 'Whiteboard', w_pickPage: 'Link to a page',
     w_toolSelect: 'Select', w_toolHand: 'Pan', w_toolSticky: 'Sticky note', w_toolRect: 'Rectangle', w_toolEllipse: 'Ellipse', w_toolTriangle: 'Triangle',
     w_toolDiamond: 'Diamond', w_toolStar: 'Star', w_toolArrow: 'Arrow', w_toolLine: 'Line', w_toolText: 'Text', w_toolPen: 'Pen', w_toolConnect: 'Connector',
-    w_toolEraser: 'Eraser', w_toolLaser: 'Disappearing pen',
-    ob_ribbon: 'Tools', ob_fold: 'Collapse all', ob_right: 'Show or hide side panel', ob_panel: 'Side panel', ob_noHeads: 'This page has no headings.', ob_noLinks: 'No links yet. Type [[ to link pages.', ob_links: 'Links', ob_backCount: 'linked mentions', ob_board: 'Board', ob_bold: 'Bold text', ob_light: 'Lighter text', w_toolImage: 'Image', w_toolMarker: 'Marker', w_toolHighlighter: 'Highlighter', w_toolBrush: 'Brush', w_toolPencil: 'Pencil',
+    w_toolEraser: 'Eraser', w_toolLaser: 'Disappearing pen', boldText: 'Bold text', lightText: 'Lighter text', w_toolImage: 'Image', w_toolMarker: 'Marker', w_toolHighlighter: 'Highlighter', w_toolBrush: 'Brush', w_toolPencil: 'Pencil',
     w_fit: 'Fit to content', w_zoomIn: 'Zoom in', w_zoomOut: 'Zoom out', w_front: 'Bring to front', w_back: 'Send to back', w_lock: 'Lock', w_unlock: 'Unlock',
     w_fill: 'Fill', w_color: 'Color', w_size: 'Size', w_empty: 'Double-click to add a note, or pick a tool on the left',
     w_toTasks: 'Turn sticky notes into tasks', w_tasksCreated: 'Created a task board with {n} items', w_noSticky: 'This board has no sticky notes',
@@ -256,8 +255,7 @@
     w_newBoard: 'لوح جديد', w_board: 'لوح', w_pickPage: 'رابط لصفحة',
     w_toolSelect: 'تحديد', w_toolHand: 'تحريك اللوح', w_toolSticky: 'ورقة ملاحظة', w_toolRect: 'مستطيل', w_toolEllipse: 'دائرة', w_toolTriangle: 'مثلث',
     w_toolDiamond: 'معين', w_toolStar: 'نجمة', w_toolArrow: 'سهم', w_toolLine: 'خط', w_toolText: 'نص', w_toolPen: 'قلم', w_toolConnect: 'موصّل',
-    w_toolEraser: 'ممحاة', w_toolLaser: 'قلم مؤقت',
-    ob_ribbon: 'الأدوات', ob_fold: 'طيّ الكل', ob_right: 'إظهار أو إخفاء اللوحة الجانبية', ob_panel: 'اللوحة الجانبية', ob_noHeads: 'هذه الصفحة بلا عناوين.', ob_noLinks: 'لا توجد روابط بعد. اكتب [[ لربط الصفحات.', ob_links: 'الروابط', ob_backCount: 'روابط واردة', ob_board: 'لوح', ob_bold: 'خطوط عريضة', ob_light: 'خطوط أخف', w_toolImage: 'صورة', w_toolMarker: 'ماركر', w_toolHighlighter: 'هايلايتر', w_toolBrush: 'فرشاة', w_toolPencil: 'رصاص',
+    w_toolEraser: 'ممحاة', w_toolLaser: 'قلم مؤقت', boldText: 'خطوط عريضة', lightText: 'خطوط أخف', w_toolImage: 'صورة', w_toolMarker: 'ماركر', w_toolHighlighter: 'هايلايتر', w_toolBrush: 'فرشاة', w_toolPencil: 'رصاص',
     w_fit: 'ملاءمة المحتوى', w_zoomIn: 'تكبير', w_zoomOut: 'تصغير', w_front: 'إلى الأمام', w_back: 'إلى الخلف', w_lock: 'قفل', w_unlock: 'فك القفل',
     w_fill: 'تعبئة', w_color: 'اللون', w_size: 'السماكة', w_empty: 'انقر مرتين لإضافة ملاحظة، أو اختر أداة من الشريط',
     w_toTasks: 'حوّل الملاحظات إلى مهام', w_tasksCreated: 'أنشأت لوحة مهام فيها {n} عنصر', w_noSticky: 'ما في ملاحظات لاصقة في هذا اللوح',
@@ -406,7 +404,7 @@
       document.querySelectorAll('[' + attr + ']').forEach(function (n) { set(n, t(n.getAttribute(attr))); });
     };
     each('data-i18n', function (n, v) { n.textContent = v; });
-    each('data-i18n-aria', function (n, v) { n.setAttribute('aria-label', v); if (n.tagName === 'BUTTON') n.title = v; });
+    each('data-i18n-aria', function (n, v) { n.setAttribute('aria-label', v); });
     each('data-i18n-ph', function (n, v) { n.setAttribute('placeholder', v); });
     each('data-i18n-empty', function (n, v) { n.setAttribute('data-placeholder', v); });
   }
