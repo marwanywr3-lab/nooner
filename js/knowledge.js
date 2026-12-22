@@ -275,6 +275,7 @@
       { label: t('kn_quick'), icon: 'search', run: N.search }, { label: t('kn_daily'), icon: 'calendar', run: daily },
       { label: t('kn_graph'), icon: 'network', run: graph }, { label: t('kn_tags'), icon: 'tag', run: tags }
     ].concat(menu(N.current()), [
+      { label: t('settings'), icon: 'settings', run: N.settings },
       { label: t('templates'), icon: 'layout-template', run: N.templates }, { label: t('kn_import'), icon: 'upload', run: function () { file.click(); } },
       { label: t('kn_exportAll'), icon: 'download', run: exportAll }, { label: t('backup'), icon: 'download', run: N.backup },
       { label: t('theme'), icon: 'sun', run: N.toggleTheme }, { label: t('otherLanguage'), icon: 'languages', run: N.language }, { label: t('trash'), icon: 'trash-2', run: click('trashBtn') }
@@ -303,6 +304,8 @@
   });
   [['dailyBtn', daily], ['graphBtn', graph], ['tagsBtn', tags], ['cmdBtn', palette]].forEach(function (x) { document.getElementById(x[0]).addEventListener('click', x[1]); });
 
-  window.NoonerKnow = { menu: menu, afterRender: function (page) { closePop(); if (!page.board) { drawProps(page); drawLinks(page); } } };
+  function data() { return [{ label: t('kn_import'), icon: 'upload', run: function () { file.click(); } }, { label: t('kn_exportAll'), icon: 'download', run: exportAll }]; }
+
+  window.NoonerKnow = { menu: menu, data: data, afterRender: function (page) { closePop(); if (!page.board) { drawProps(page); drawLinks(page); } } };
   window.NoonerKnow.afterRender(N.current());
 })();
