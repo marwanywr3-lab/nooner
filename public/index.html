@@ -11,62 +11,62 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="nooner">
   <meta name="application-name" content="nooner">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
-  <div id="left">
-    <nav id="ribbon" aria-label="Tools" data-i18n-aria="ob_ribbon">
-      <button type="button" id="collapseBtn" class="icon" data-icon="panel-left" aria-label="Show or hide sidebar" data-i18n-aria="collapse"></button>
-      <button type="button" id="homeBtn" class="icon" data-icon="house" aria-label="Home" data-i18n-aria="home"></button>
-      <button type="button" id="searchBtn" class="icon" data-icon="search" aria-label="Search" data-i18n-aria="search"></button>
-      <button type="button" id="graphBtn" class="icon" data-icon="network" aria-label="Graph view" data-i18n-aria="kn_graph"></button>
-      <button type="button" id="newBoardBtn" class="icon" data-icon="layout-dashboard" aria-label="New whiteboard" data-i18n-aria="w_newBoard"></button>
-      <button type="button" id="dailyBtn" class="icon" data-icon="calendar" aria-label="Daily note" data-i18n-aria="kn_daily"></button>
-      <button type="button" id="templatesBtn" class="icon" data-icon="layout-template" aria-label="Templates" data-i18n-aria="apps"></button>
-      <button type="button" id="tagsBtn" class="icon" data-icon="tag" aria-label="Tags" data-i18n-aria="kn_tags"></button>
-      <button type="button" id="cmdBtn" class="icon" data-icon="terminal" aria-label="Commands" data-i18n-aria="kn_palette"></button>
+  <aside id="sidebar" aria-label="Pages" data-i18n-aria="pagesNav">
+    <div class="side-top">
+      <span class="logo" aria-hidden="true">n</span>
+      <button type="button" id="collapseBtn" class="icon" data-icon="panel-left-close" aria-label="Show or hide sidebar" data-i18n-aria="collapse"></button>
       <span class="grow"></span>
-      <button type="button" id="trashBtn" class="icon" data-icon="trash-2" aria-label="Trash" data-i18n-aria="trash"></button>
+      <button type="button" id="composeBtn" class="icon" data-icon="square-pen" aria-label="New page" data-i18n-aria="newPage"></button>
+    </div>
+    <div class="side-scroll">
+      <button type="button" id="searchBtn" data-icon="search" data-size="16"><span data-i18n="search">Search</span><kbd dir="ltr">Ctrl+K</kbd></button>
+      <div class="side-tools">
+        <button type="button" id="homeBtn" data-icon="house"><span data-i18n="home">Home</span></button>
+        <button type="button" id="templatesBtn" class="icon" data-icon="layout-template" aria-label="Templates" data-i18n-aria="apps"></button>
+        <button type="button" id="trashBtn" class="icon" data-icon="trash-2" aria-label="Trash" data-i18n-aria="trash"></button>
+      </div>
+      <button type="button" class="side-item" id="newPageBtn" data-icon="square-pen"><span data-i18n="newPage">New page</span></button>
+      <button type="button" class="side-item" id="newBoardBtn" data-icon="layout-dashboard"><span data-i18n="w_newBoard">New whiteboard</span></button>
+      <button type="button" class="side-item" id="dailyBtn" data-icon="calendar"><span data-i18n="kn_daily">Daily note</span></button>
+      <button type="button" class="side-item" id="graphBtn" data-icon="network"><span data-i18n="kn_graph">Graph view</span></button>
+      <button type="button" class="side-item" id="tagsBtn" data-icon="tag"><span data-i18n="kn_tags">Tags</span></button>
+      <button type="button" class="side-item" id="cmdBtn" data-icon="terminal"><span data-i18n="kn_palette">Commands</span><kbd dir="ltr">Ctrl+P</kbd></button>
+      <nav id="favorites"></nav>
+      <h2 data-i18n="private">Private</h2>
+      <nav id="tree"></nav>
+      <h2 data-i18n="templates">Templates</h2>
+      <nav id="templateNav"></nav>
+    </div>
+    <div id="startCard"></div>
+    <button type="button" id="accountBtn" hidden><span id="accountName">Sign in</span></button>
+    <button type="button" id="signOutBtn" hidden>تسجيل خروج</button>
+    <div class="side-foot">
+      <button type="button" id="workspaceBtn" data-icon="house"><span dir="ltr">nooner</span><span data-icon="chevron-down" data-size="14"></span></button>
       <button type="button" id="helpBtn" class="icon" data-icon="circle-help" aria-label="Help" data-i18n-aria="help"></button>
-    </nav>
-    <aside id="sidebar" aria-label="Pages" data-i18n-aria="pagesNav">
-      <div class="side-top">
-        <button type="button" id="newPageBtn" class="icon" data-icon="square-pen" aria-label="New page" data-i18n-aria="newPage"></button>
-        <button type="button" id="foldBtn" class="icon" data-icon="chevrons-down-up" aria-label="Collapse all" data-i18n-aria="ob_fold"></button>
-      </div>
-      <div class="side-scroll">
-        <nav id="favorites"></nav>
-        <nav id="tree"></nav>
-        <details id="templateBox">
-          <summary data-i18n="templates">Templates</summary>
-          <nav id="templateNav"></nav>
-        </details>
-      </div>
-      <div id="startCard"></div>
-      <button type="button" id="accountBtn" hidden><span id="accountName">Sign in</span></button>
-      <button type="button" id="signOutBtn" hidden>تسجيل خروج</button>
-      <div class="side-foot">
-        <button type="button" id="workspaceBtn"><span dir="ltr">nooner</span><span data-icon="chevron-down" data-size="14"></span></button>
-      </div>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-    </aside>
-  </div>
+      <button type="button" id="appsBtn" class="icon" data-icon="layout-template" aria-label="Templates" data-i18n-aria="apps"></button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </aside>
   <div id="scrim"></div>
 
   <div id="main">
     <div id="tabbar">
       <button type="button" id="menuBtn" class="icon" data-icon="menu" aria-label="Show sidebar" data-i18n-aria="showSidebar"></button>
-      <div id="tabs" role="tablist"></div>
-      <button type="button" id="newTabBtn" class="icon" data-icon="plus" aria-label="New tab" data-i18n-aria="newTab"></button>
-      <span class="grow"></span>
-      <button type="button" id="rightBtn" class="icon" data-icon="panel-left" aria-label="Show or hide side panel" data-i18n-aria="ob_right"></button>
-    </div>
-    <header class="top">
       <button type="button" id="backBtn" class="icon" data-icon="chevron-left" aria-label="Back" data-i18n-aria="back"></button>
       <button type="button" id="forwardBtn" class="icon" data-icon="chevron-right" aria-label="Forward" data-i18n-aria="forward"></button>
+      <div id="tabs" role="tablist"></div>
+      <button type="button" id="newTabBtn" class="icon" data-icon="plus" aria-label="New tab" data-i18n-aria="newTab"></button>
+    </div>
+    <header class="top">
       <nav id="crumbs" aria-label="Path" data-i18n-aria="path"></nav>
-      <button type="button" id="readBtn" class="icon" data-icon="book-open" aria-label="Reading mode" data-i18n-aria="kn_reading"></button>
-      <button type="button" id="shareBtn" class="icon" data-icon="share" aria-label="Share" data-i18n-aria="share"></button>
+      <span class="private" data-icon="lock" data-size="14"><span data-i18n="private">Private</span></span>
+      <span class="grow"></span>
+      <span id="saveState" class="muted" role="status"></span>
+      <button type="button" id="langBtn" data-icon="languages" data-size="16"><span data-i18n="otherLanguage">العربية</span></button>
+      <button type="button" id="shareBtn" data-icon="share" data-size="16"><span data-i18n="share">Share</span></button>
       <button type="button" id="linkBtn" class="icon" data-icon="link" aria-label="Copy link" data-i18n-aria="copyLink"></button>
       <button type="button" id="favBtn" class="icon" data-icon="star" aria-label="Add to favorites"></button>
       <button type="button" id="pageMenuBtn" class="icon" data-icon="ellipsis" aria-label="Page options" data-i18n-aria="pageOptions"></button>
@@ -77,19 +77,11 @@
         <h1 id="title" contenteditable="plaintext-only" dir="auto" data-placeholder="Untitled" aria-label="Page title" data-i18n-empty="untitled" data-i18n-aria="pageTitle"></h1>
         <div id="blocks"></div>
         <div id="tail" aria-hidden="true"></div>
+        <p id="counts" class="muted"></p>
       </div>
     </article>
     <section id="board" hidden aria-label="Whiteboard"></section>
-    <footer id="statusbar">
-      <span id="linkCount"></span>
-      <span id="counts"></span>
-      <span class="private" data-icon="lock" data-size="12"><span data-i18n="private">Private</span></span>
-      <span id="saveState" role="status"></span>
-      <button type="button" id="langBtn"><span data-i18n="otherLanguage">العربية</span></button>
-    </footer>
   </div>
-
-  <aside id="rightbar" hidden aria-label="Side panel" data-i18n-aria="ob_panel"></aside>
 
   <div id="menu" class="popup" role="menu" hidden></div>
   <div id="toolbar" class="popup" hidden>
@@ -103,18 +95,18 @@
   <dialog id="dialog"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/i18n.js?v=5"></script>
-  <script src="js/icons.js?v=5"></script>
+  <script src="js/i18n.js?v=6"></script>
+  <script src="js/icons.js?v=6"></script>
   <script src="js/core.js?v=5"></script>
   <script src="js/laser.js?v=1"></script>
   <script src="js/render.js?v=1"></script>
   <script src="config.js"></script>
   <script src="js/blocks.js?v=4"></script>
   <script src="js/board.js?v=2"></script>
-  <script src="js/app.js?v=5"></script>
-  <script src="js/knowledge.js?v=2"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/knowledge.js?v=3"></script>
   <script src="js/sync.js?v=12"></script>
-  <script src="js/draw.js?v=3"></script>
+  <script src="js/draw.js?v=4"></script>
   <script src="js/actions.js?v=1"></script>
   <script src="js/lina.js?v=7"></script>
   <script>

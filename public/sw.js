@@ -1,22 +1,22 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v23';
+const CACHE = 'nooner-v24';
 const FILES = [
   './',
   'index.html',
-  'styles.css?v=9',
+  'styles.css?v=10',
   'config.js',
-  'js/i18n.js?v=5',
-  'js/icons.js?v=5',
+  'js/i18n.js?v=6',
+  'js/icons.js?v=6',
   'js/core.js?v=5',
   'js/laser.js?v=1',
   'js/render.js?v=1',
   'js/blocks.js?v=4',
   'js/board.js?v=2',
-  'js/app.js?v=5',
-  'js/knowledge.js?v=2',
+  'js/app.js?v=6',
+  'js/knowledge.js?v=3',
   'js/sync.js?v=12',
-  'js/draw.js?v=3',
+  'js/draw.js?v=4',
   'js/actions.js?v=1',
   'js/lina.js?v=7',
   'view.html',
