@@ -386,8 +386,20 @@
   function markdownToBlocks(md) {
     var lines = String(md).replace(/\r\n?/g, '\n').split('\n');
     var blocks = [];
-    var code = null, math = null;
+    var code = null, math = null, pipes = [];
+    /* جدول Markdown: صف عناوين ثم صف شرطات ثم الصفوف. غير ذلك يبقى نصًا. */
+    var flush = function () {
+      if (!pipes.length) return;
+      var cells = pipes.map(function (r) { return r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(function (c) { return textOf(inlineMarkdown(c.trim().replace(/\\\|/g, '|'))); }); });
+      if (pipes.length > 1 && /^[\s|:-]+$/.test(pipes[1]) && pipes[1].indexOf('-') >= 0) blocks.push(newBlock('table', { data: cleanData('table', { h: true, rows: [cells[0]].concat(cells.slice(2)) }) }));
+      else pipes.forEach(function (r) { blocks.push(newBlock('text', { html: inlineMarkdown(r.trim()) })); });
+      pipes = [];
+    };
     lines.forEach(function (line) {
+      if (code === null && math === null) {
+        if (/^\s*\|.*\|\s*$/.test(line)) { pipes.push(line); return; }
+        flush();
+      }
       if (math !== null) {
         if (/^\s*\$\$\s*$/.test(line)) { blocks.push(newBlock('math', { data: { tex: math.join('\n') } })); math = null; } else math.push(line);
         return;
@@ -416,6 +428,7 @@
       else if ((m = s.match(/^>\s?(.*)$/))) add('quote', m[1]);
       else add('text', s);
     });
+    flush();
     if (math !== null) blocks.push(newBlock('math', { data: { tex: math.join('\n') } }));
     if (code !== null) blocks.push(newBlock('code', { html: escapeHtml(code.join('\n')) }));
     return blocks;
