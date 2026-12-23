@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-welcome data-title-en="nooner: notes, tasks and ideas in one place" data-title-ar="nooner: ملاحظاتك ومهامك وأفكارك في مكان واحد">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1114">
+  <title>nooner: notes, tasks and ideas in one place</title>
+  <meta name="description" content="Write it the way you would say it. nooner reads the date, plans your day and syncs your phone and computer.">
+  <script>
+    (function (d) {
+      var lang = null;
+      try { lang = localStorage.getItem('nooner.lang') || JSON.parse(localStorage.getItem('nooner.v1') || '{}').lang; } catch (e) {}
+      if (!lang) lang = /^ar/i.test(navigator.language) ? 'ar' : 'en';
+      if (lang === 'ar') { d.lang = 'ar'; d.dir = 'rtl'; }
+    })(document.documentElement);
+  </script>
+  <link rel="icon" href="icons/logo.svg?v=1" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-apple.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="nooner">
+  <link rel="stylesheet" href="site.css?v=1">
+  <script src="js/gate.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#features"><span class="en">Skip to features</span><span class="ar" lang="ar">انتقل إلى المزايا</span></a>
+  <canvas id="grid" aria-hidden="true"></canvas>
+  <header class="nav"><div class="wrap">
+    <a class="brand" href="#top"><img src="icons/logo.svg?v=1" alt="" width="30" height="30"><span>nooner</span></a>
+    <a class="item" href="#features"><span class="en">Features</span><span class="ar" lang="ar">المزايا</span></a>
+    <a class="item" href="#download"><span class="en">Download</span><span class="ar" lang="ar">التحميل</span></a>
+    <a class="item" href="#privacy"><span class="en">Privacy</span><span class="ar" lang="ar">الخصوصية</span></a>
+    <button type="button" class="plain" id="lang"><span class="en" lang="ar">العربية</span><span class="ar" lang="en">English</span></button>
+    <button class="go small main signin" type="button"><span class="en">Sign in</span><span class="ar" lang="ar">دخول</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div></header>
+
+  <main id="top">
+    <div class="hero wrap">
+      <h1><span class="en">Everything on your mind, <b>in one place</b></span><span class="ar" lang="ar">كل اللي في بالك <b>في مكان واحد</b></span></h1>
+      <p class="lead"><span class="en">Write it the way you would say it. nooner reads the date, plans your day, and syncs your phone and computer.</span><span class="ar" lang="ar">اكتبها مثل ما تقولها. nooner يفهم الموعد، ويرتب يومك، ويزامن جوالك وكمبيوترك.</span></p>
+      <div class="acts"><button class="go main signin" type="button"><span class="en">Sign in to start</span><span class="ar" lang="ar">سجّل دخولك وابدأ</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="go " href="#download"><span class="en">Download</span><span class="ar" lang="ar">حمّل التطبيق</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <p class="fine"><span class="en">By signing in you accept the <a href="terms.html">Terms of use</a> and <a href="privacy.html">Privacy policy</a>.</span><span class="ar" lang="ar">بتسجيل دخولك توافق على <a href="terms.html">شروط الاستخدام</a> و<a href="privacy.html">سياسة الخصوصية</a>.</span></p>
+      <div class="kept" id="kept" hidden>
+        <span class="en">You already have pages on this device (<span data-n></span>). They are safe: sign in and they move to your account. <button type="button" class="plain copy">Download a copy first</button></span>
+        <span class="ar">عندك صفحات محفوظة على هذا الجهاز (<span data-n></span>). هي بأمان: سجّل دخولك وتنتقل إلى حسابك. <button type="button" class="plain copy">حمّل نسخة منها أول</button></span>
+      </div>
+      <div class="stage"><div class="tilt">
+        <img data-shot="page" data-alt-en="A launch plan page in nooner with tasks and dates" data-alt-ar="صفحة خطة إطلاق في nooner فيها مهام بمواعيدها" alt="A launch plan page in nooner with tasks and dates" width="1800" height="1069" class="shot wide" fetchpriority="high">
+        <img data-shot="day" data-alt-en="My Day on a phone, listing the tasks due today" data-alt-ar="يومي على الجوال، وفيه مهام اليوم" alt="My Day on a phone, listing the tasks due today" width="640" height="1280" class="shot tall">
+      </div></div>
+    </div>
+
+    <section id="features" class="wrap">
+      <h2><span class="en">Less organizing. More getting it done.</span><span class="ar" lang="ar">رتّب أقل، وأنجز أكثر</span></h2>
+      <p class="under"><span class="en">These are real screens from nooner.</span><span class="ar" lang="ar">هذي شاشات حقيقية من nooner.</span></p>
+      <div class="bento">
+      <article class="cell half"><div class="say"><h3><span class="en">It understands the date</span><span class="ar" lang="ar">يفهم الموعد من كلامك</span></h3><p><span class="en">Type "Call Sara tomorrow at 5pm" and it becomes a task on the right day.</span><span class="ar" lang="ar">اكتب "أكلم سارة بكرة الساعة 5" وتصير مهمة في يومها.</span></p></div><div class="pic fit"><img data-shot="type" data-alt-en="Typing a task and nooner showing the date it understood" data-alt-ar="كتابة مهمة ويظهر تحتها الموعد الذي فهمه nooner" alt="Typing a task and nooner showing the date it understood" width="780" height="348" loading="lazy" decoding="async"></div></article>
+      <article class="cell half"><div class="say"><h3><span class="en">Cards that move with the work</span><span class="ar" lang="ar">بطاقات تتحرك مع شغلك</span></h3><p><span class="en">See the same list as a board, a table, or a calendar.</span><span class="ar" lang="ar">نفس القائمة تشوفها لوحة أو جدول أو تقويم.</span></p></div><div class="pic in start"><img data-shot="kanban" data-alt-en="A task board with three columns" data-alt-ar="لوحة مهام من ثلاثة أعمدة" alt="A task board with three columns" width="1464" height="540" loading="lazy" decoding="async"></div></article>
+      <article class="cell big"><div class="say"><h3><span class="en">A whiteboard without edges</span><span class="ar" lang="ar">لوح أبيض بلا حدود</span></h3><p><span class="en">Sticky notes, shapes, arrows and freehand drawing.</span><span class="ar" lang="ar">ملصقات وأشكال وأسهم ورسم حر.</span></p></div><div class="pic tall"><img data-shot="board" data-alt-en="A whiteboard with sticky notes linked to one idea" data-alt-ar="لوح أبيض فيه ملصقات مربوطة بفكرة واحدة" alt="A whiteboard with sticky notes linked to one idea" width="1400" height="895" loading="lazy" decoding="async"></div></article>
+      <article class="cell "><div class="say"><h3><span class="en">LINA helps you</span><span class="ar" lang="ar">LINA تساعدك</span></h3><p><span class="en">Ask it to sum up, tidy a page, or turn notes into tasks.</span><span class="ar" lang="ar">اطلب منها تلخص، أو ترتب صفحة، أو تحوّل ملاحظاتك إلى مهام.</span></p></div><div class="pic fit end"><img data-shot="lina" data-alt-en="The LINA assistant with suggested requests" data-alt-ar="المساعدة LINA مع اقتراحات للطلبات" alt="The LINA assistant with suggested requests" width="780" height="572" loading="lazy" decoding="async"></div></article>
+      <article class="cell "><div class="say"><h3><span class="en">Notes that delete themselves</span><span class="ar" lang="ar">ملاحظات تحذف نفسها</span></h3><p><span class="en">For a door code or a one-time number. From 30 minutes to 7 days.</span><span class="ar" lang="ar">لرمز باب أو رقم تحتاجه مرة وحدة. من 30 دقيقة إلى 7 أيام.</span></p></div><div class="pic mid"><img data-shot="temp" data-alt-en="Choosing how long a temporary note lasts" data-alt-ar="اختيار مدة الملاحظة المؤقتة" alt="Choosing how long a temporary note lasts" width="780" height="616" loading="lazy" decoding="async"></div></article>
+      <article class="cell big"><div class="say"><h3><span class="en">See how your ideas connect</span><span class="ar" lang="ar">شوف كيف تترابط أفكارك</span></h3><p><span class="en">Link pages to each other and open the map.</span><span class="ar" lang="ar">اربط الصفحات ببعضها وافتح الخريطة.</span></p></div><div class="pic map"><img data-shot="graph" data-alt-en="A map of linked pages" data-alt-ar="خريطة الصفحات المترابطة" alt="A map of linked pages" width="1140" height="440" loading="lazy" decoding="async"></div></article>
+      <article class="cell big"><div class="say"><h3><span class="en">Your work is protected</span><span class="ar" lang="ar">شغلك محمي</span></h3></div><div class="rows"><div class="lock-row"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><p><span class="en">Lock a page with a password. It is encrypted, and nobody can open it without the password.</span><span class="ar" lang="ar">اقفل الصفحة بكلمة مرور. تتشفّر، وما يفتحها أحد بدونها.</span></p></div><div class="lock-row"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg><p><span class="en">Go back to an earlier version of any page.</span><span class="ar" lang="ar">ارجع لنسخة سابقة من أي صفحة.</span></p></div></div></article>
+      <article class="cell "><div class="say"><h3><span class="en">Always with you</span><span class="ar" lang="ar">معك دايم</span></h3></div><div class="rows"><div class="lock-row"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 14 0M2 8.8a15 15 0 0 1 20 0"/></svg><p><span class="en">Works offline after you sign in.</span><span class="ar" lang="ar">يشتغل بدون نت بعد ما تسجّل دخولك.</span></p></div><div class="lock-row"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21a2 2 0 0 0 3.4 0M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3"/></svg><p><span class="en">Reminders on time.</span><span class="ar" lang="ar">تذكيرات في وقتها.</span></p></div></div></article>
+      </div>
+    </section>
+
+    <section id="download" class="wrap">
+      <h2><span class="en">Download nooner</span><span class="ar" lang="ar">حمّل nooner</span></h2>
+      <p class="under"><span class="en">It installs straight from your browser, with no app store. Pick your device.</span><span class="ar" lang="ar">يتثبّت من المتصفح مباشرة، بدون متجر تطبيقات. اختر جهازك.</span></p>
+      <div class="devices">
+      <button type="button" class="device" data-os="windows" aria-pressed="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Windows<small><span class="en">Chrome or Edge</span><span class="ar" lang="ar">Chrome أو Edge</span></small></span></button>
+      <button type="button" class="device" data-os="mac" aria-pressed="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20"/></svg><span>Mac<small><span class="en">Chrome or Safari</span><span class="ar" lang="ar">Chrome أو Safari</span></small></span></button>
+      <button type="button" class="device" data-os="android" aria-pressed="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>Android<small><span class="en">Chrome</span><span class="ar" lang="ar">Chrome</span></small></span></button>
+      <button type="button" class="device" data-os="iphone" aria-pressed="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>iPhone<small><span class="en">Safari</span><span class="ar" lang="ar">Safari</span></small></span></button>
+      </div>
+      <div class="steps" aria-live="polite">
+      <div data-steps="windows" hidden><h3><span class="en">On Windows</span><span class="ar" lang="ar">على ويندوز</span></h3><ol><li><span class="en">Open nooner in Chrome or Edge.</span><span class="ar" lang="ar">افتح nooner في Chrome أو Edge.</span></li><li><span class="en">Click the install icon at the end of the address bar.</span><span class="ar" lang="ar">اضغط أيقونة التثبيت في نهاية شريط العنوان.</span></li><li><span class="en">Choose Install. nooner opens in its own window.</span><span class="ar" lang="ar">اختر "تثبيت"، ويفتح nooner في نافذة خاصة.</span></li></ol></div>
+      <div data-steps="mac" hidden><h3><span class="en">On a Mac</span><span class="ar" lang="ar">على الماك</span></h3><ol><li><span class="en">In Safari: open the File menu, then Add to Dock.</span><span class="ar" lang="ar">في Safari: افتح قائمة "ملف"، ثم "إضافة إلى Dock".</span></li><li><span class="en">In Chrome: click the install icon at the end of the address bar.</span><span class="ar" lang="ar">في Chrome: اضغط أيقونة التثبيت في نهاية شريط العنوان.</span></li></ol></div>
+      <div data-steps="android" hidden><h3><span class="en">On Android</span><span class="ar" lang="ar">على أندرويد</span></h3><ol><li><span class="en">Open nooner in Chrome.</span><span class="ar" lang="ar">افتح nooner في Chrome.</span></li><li><span class="en">Tap the menu (three dots), then Add to Home screen.</span><span class="ar" lang="ar">اضغط القائمة (ثلاث نقاط)، ثم "الإضافة إلى الشاشة الرئيسية".</span></li><li><span class="en">Tap Install.</span><span class="ar" lang="ar">اضغط "تثبيت".</span></li></ol></div>
+      <div data-steps="iphone" hidden><h3><span class="en">On iPhone</span><span class="ar" lang="ar">على الآيفون</span></h3><ol><li><span class="en">Open nooner in Safari.</span><span class="ar" lang="ar">افتح nooner في Safari.</span></li><li><span class="en">Tap Share, then Add to Home Screen.</span><span class="ar" lang="ar">اضغط "مشاركة"، ثم "إضافة إلى الشاشة الرئيسية".</span></li><li><span class="en">Tap Add. Reminders work from the installed app.</span><span class="ar" lang="ar">اضغط "إضافة". والتذكيرات تشتغل من التطبيق المثبّت.</span></li></ol></div>
+      </div>
+    </section>
+
+    <section id="privacy" class="wrap">
+      <h2><span class="en">Your notes belong to you</span><span class="ar" lang="ar">ملاحظاتك لك</span></h2>
+      <div class="facts">
+        <div><h3><span class="en">No ads, no tracking</span><span class="ar" lang="ar">بدون إعلانات ولا تتبع</span></h3><p><span class="en">nooner has no advertising or analytics code.</span><span class="ar" lang="ar">ما في nooner أي كود إعلانات أو تحليلات.</span></p></div>
+        <div><h3><span class="en">Locked means locked</span><span class="ar" lang="ar">المقفل مقفل</span></h3><p><span class="en">A locked page is encrypted on your device. A forgotten password cannot be recovered.</span><span class="ar" lang="ar">الصفحة المقفلة تتشفّر على جهازك. وكلمة المرور المنسية ما تُسترجع.</span></p></div>
+        <div><h3><span class="en">LINA only when you ask</span><span class="ar" lang="ar">LINA بطلبك فقط</span></h3><p><span class="en">When you message LINA, your pages go to Google Gemini to write the answer. Locked pages are never sent.</span><span class="ar" lang="ar">لما تراسل LINA، تُرسل صفحاتك إلى Google Gemini ليكتب الرد. المقفلة ما تُرسل أبدًا.</span></p></div>
+      </div>
+      <div class="links"><a class="go small" href="privacy.html"><span class="en">Read the privacy policy</span><span class="ar" lang="ar">اقرأ سياسة الخصوصية</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="go small" href="terms.html"><span class="en">Read the terms of use</span><span class="ar" lang="ar">اقرأ شروط الاستخدام</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    </section>
+
+    <section class="wrap last">
+      <h2><span class="en">Get it out of your head</span><span class="ar" lang="ar">فضّي بالك</span></h2>
+      <div class="acts"><button class="go main signin" type="button"><span class="en">Sign in to start</span><span class="ar" lang="ar">سجّل دخولك وابدأ</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    </section>
+  </main>
+  <footer class="foot"><div class="wrap">
+    <a class="brand" href="welcome.html"><img src="icons/logo.svg?v=1" alt="" width="26" height="26"><span>nooner</span></a>
+    <a href="privacy.html"><span class="en">Privacy policy</span><span class="ar" lang="ar">سياسة الخصوصية</span></a>
+    <a href="terms.html"><span class="en">Terms of use</span><span class="ar" lang="ar">شروط الاستخدام</span></a>
+    <a href="https://github.com/marwanywr3-lab/nooner/issues"><span class="en">Contact</span><span class="ar" lang="ar">تواصل</span></a>
+  </div></footer>
+  <div id="say" role="status" hidden></div>
+  <script src="config.js"></script>
+  <script src="js/site.js?v=1"></script>
+</body>
+</html>
