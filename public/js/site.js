@@ -116,13 +116,24 @@
     try { next = sessionStorage.getItem(NoonerGate.NEXT) || ''; sessionStorage.removeItem(NoonerGate.NEXT); } catch (e) { /* الصفحة الأولى */ }
     location.replace('./' + next);
   }
+  /* نافذة الدخول تأخذ اسمها من حساب Clerk المشترك مع مشاريع أخرى، فنكتب اسم nooner هنا. */
+  function words() {
+    if (doc.lang !== 'ar') return { signIn: { start: { title: 'Sign in to nooner' } }, signUp: { start: { title: 'Create your nooner account' } } };
+    return {
+      socialButtonsBlockButton: 'المتابعة عبر {{provider|titleize}}', dividerText: 'أو', formButtonPrimary: 'متابعة', backButton: 'رجوع',
+      formFieldLabel__emailAddress: 'البريد الإلكتروني', formFieldInputPlaceholder__emailAddress: 'اكتب بريدك الإلكتروني',
+      formFieldLabel__password: 'كلمة المرور', formFieldInputPlaceholder__password: 'اكتب كلمة المرور', formFieldAction__forgotPassword: 'نسيت كلمة المرور؟',
+      signIn: { start: { title: 'سجّل دخولك إلى nooner', subtitle: 'أهلًا بك، ادخل عشان تكمل', actionText: 'ما عندك حساب؟', actionLink: 'أنشئ حسابًا' }, password: { title: 'اكتب كلمة المرور', subtitle: 'كلمة مرور حسابك' } },
+      signUp: { start: { title: 'أنشئ حسابك في nooner', subtitle: 'اكتب بياناتك عشان تبدأ', actionText: 'عندك حساب؟', actionLink: 'سجّل دخولك' } }
+    };
+  }
   function load() {
     return loading || (loading = new Promise(function (ok, no) {
       var s = document.createElement('script');
       s.src = 'vendor/clerk-auth.js?v=9'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
     }).then(async function () {
       clerk = window.NoonerClerk.create(cfg.clerkKey);
-      await clerk.load({ ui: { ClerkUI: window.NoonerClerk.UI } });
+      await clerk.load({ ui: { ClerkUI: window.NoonerClerk.UI }, localization: words() });
       clerk.addListener(enter);
       enter();
     }).catch(function (e) { loading = null; clerk = null; throw e; }));
