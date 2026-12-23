@@ -63,6 +63,8 @@
   }
 
   var state = load();
+  /* اللغة المختارة في الصفحة الرئيسية، لمن يدخل على هذا الجهاز أول مرة. */
+  try { if (!localStorage.getItem(KEY) && localStorage.getItem('nooner.lang') === 'ar') state.lang = 'ar'; } catch (e) { /* التخزين ممنوع */ }
   window.I18n.apply(state.lang);
 
   function seedBlocks() { return C.markdownToBlocks(t('seed')); }

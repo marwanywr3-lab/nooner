@@ -33,6 +33,14 @@
   var button = document.getElementById('accountBtn');
   var label = document.getElementById('accountName');
 
+  /* الدخول إجباري (gate.js). null وحدها تعني خروجًا مؤكدًا، وundefined حالة عابرة أثناء تبديل الجلسة. */
+  var gate = root.NoonerGate && root.NoonerGate.on ? root.NoonerGate : null;
+  function left() {
+    if (!gate || !clerk.client || clerk.user !== null || navigator.onLine === false) return;
+    gate.leave(localStorage);
+    gate.out();
+  }
+
   function api() { return cfg.syncUrl.replace(/\/$/, '') + '/api/state'; }
   function state() { return root.Core.sealed(root.Nooner.state()); }
 
@@ -51,8 +59,10 @@
       if (!clerk) return;
       clearTimeout(timer);
       if (root.NoonerRemind) await root.NoonerRemind.leave();
+      if (gate) gate.leave(localStorage);
       await clerk.signOut();
       show();
+      if (gate) gate.out();
     });
   }
 
@@ -102,6 +112,7 @@
   }
 
   async function onSignedIn() {
+    if (gate && !gate.owned(localStorage, clerk.user.id)) { gate.leave(localStorage); gate.out(); return; }
     show();
     try { await pull(); } catch (e) { /* يعمل محليًا وتعاد المحاولة مع أول تغيير */ }
     if (root.NoonerRemind) root.NoonerRemind.changed();
@@ -146,9 +157,9 @@
     clerk.addListener(function () {
       show();
       if (clerk.user && !root.NoonerSync.started) { root.NoonerSync.started = true; onSignedIn(); }
-      if (!clerk.user) { root.NoonerSync.started = false; version = null; lastJson = null; }
+      if (!clerk.user) { root.NoonerSync.started = false; version = null; lastJson = null; left(); }
     });
-    if (clerk.user) { root.NoonerSync.started = true; onSignedIn(); }
+    if (clerk.user) { root.NoonerSync.started = true; onSignedIn(); } else left();
   }).catch(function () { show(); });
 
   root.addEventListener('online', function () { root.NoonerSync.changed(); });

@@ -1,6 +1,6 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v30';
+const CACHE = 'nooner-v31';
 const FILES = [
   './',
   'index.html',
@@ -14,17 +14,25 @@ const FILES = [
   'js/render.js?v=1',
   'js/blocks.js?v=4',
   'js/board.js?v=2',
-  'js/app.js?v=10',
+  'js/app.js?v=11',
   'js/knowledge.js?v=6',
   'js/safe.js?v=2',
   'js/remind.js?v=1',
   'js/day.js?v=3',
   'js/temp.js?v=2',
   'js/tour.js?v=1',
-  'js/sync.js?v=15',
+  'js/sync.js?v=16',
   'js/draw.js?v=4',
   'js/actions.js?v=2',
   'js/lina.js?v=8',
+  'js/gate.js?v=1',
+  'welcome.html',
+  'privacy.html',
+  'terms.html',
+  'site.css?v=1',
+  'js/site.js?v=1',
+  'fonts/alexandria-arabic-wght-normal.woff2',
+  'fonts/alexandria-latin-wght-normal.woff2',
   'view.html',
   'js/view.js?v=1',
   'vendor/katex.min.js?v=1',
