@@ -49,6 +49,7 @@
   var base, live, bctx, lctx, dpr = 1;
   var bar, drawBtn, sizeInput, sizeVal, colorInput;
   var history = [], historyPage = null;
+  var held = null; /* مؤقّت تثبيت القلم من correct.js */
   var stroke = null, erasing = false, erased = false, last = null, lastTime = 0, lastW = 0;
 
   function page() { return root.Nooner.current(); }
@@ -209,6 +210,7 @@
     stroke = { t: settings.tool, c: color(), w: Math.round(settings.size * spec.mult * 10) / 10, p: [] };
     addPoint(e);
     redrawLive();
+    if (held && settings.tool !== 'highlighter') held.down(e);
   }
 
   /* الأحداث المدمجة تعطي نقاطًا أدق، وإن كانت فارغة نستعمل الحدث نفسه. */
@@ -223,11 +225,13 @@
       return;
     }
     if (!stroke) return;
+    if (held && settings.tool !== 'highlighter') held.move(e);
     samples(e).forEach(addPoint);
     redrawLive();
   }
 
   function onUp() {
+    if (held) held.stop();
     if (erasing) { erasing = false; return; }
     if (!stroke) return;
     var s = stroke;
@@ -238,8 +242,37 @@
     var pg = page();
     pg.ink = (pg.ink || []).concat([s]);
     root.Nooner.touch();
+    if (root.NoonerCorrect) root.NoonerCorrect.stamp(s);
     var g = geom();
     drawStroke(bctx, s, g.ox, g.oy);
+  }
+
+  /* ثبت القلم في مكانه: ننهي الخط ونسلّم ما رُسم إلى LINA Correct. */
+  function onHold() {
+    if (!stroke) return;
+    var C = root.NoonerCorrect, s = stroke, pg = page(), id = pg.id;
+    onUp();
+    C.run({
+      last: s, unit: 1, locked: !!pg.lock,
+      strokes: function () { return pg.ink || []; },
+      screen: function (b) { var g = geom(); return { x: b.x + g.cl, y: b.y + g.ct, w: b.w, h: b.h }; },
+      /* يرجع دالة التراجع، أو null إذا تغيّر الرسم أثناء القراءة. */
+      replace: function (keys, out) {
+        var now = page();
+        if (!now || now.id !== id || now.board) return null;
+        var ink = now.ink || [], at = -1, keep = ink.filter(function (x, i) { var mine = keys.indexOf(C.keyOf(x)) >= 0; if (mine) at = i; return !mine; });
+        if (ink.length - keep.length !== keys.length) return null;
+        var fresh = out.lines.map(function (l) { return { t: out.t, c: out.c, w: l.w, p: l.p }; });
+        pushHistory();
+        setInk(keep.slice(0, at + 1 - keys.length).concat(fresh, keep.slice(at + 1 - keys.length)));
+        return function () {
+          if (!page() || page().id !== id) return;
+          var cur = page().ink || [], rest = cur.filter(function (x) { return fresh.indexOf(x) < 0; });
+          pushHistory();
+          setInk(rest.concat(ink.filter(function (x) { return keys.indexOf(C.keyOf(x)) >= 0; })));
+        };
+      }
+    });
   }
 
   /* ---------- الواجهة ---------- */
@@ -373,6 +406,7 @@
     document.body.classList.toggle('draw-on', on);
     drawBtn.classList.toggle('is-on', on);
     if (on && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (root.NoonerCorrect) { if (on) root.NoonerCorrect.hint(); else root.NoonerCorrect.close(); }
     syncBar();
   }
 
@@ -400,6 +434,9 @@
     drawBtn.addEventListener('click', function () { setActive(!active); });
 
     root.NoonerLaser.attach(live, function () { return active && settings.tool === 'laser'; }, function () { return { c: settings.color, w: settings.size + 2 }; });
+    if (root.NoonerCorrect) held = root.NoonerCorrect.holder(onHold);
+    /* الضغط المطوّل بالقلم أو الإصبع يفتح قائمة النظام، ونحتاجه للتثبيت. */
+    live.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     live.addEventListener('pointerdown', onDown);
     live.addEventListener('pointermove', onMove);
     live.addEventListener('pointerup', onUp);
@@ -431,7 +468,7 @@
       if (!base) return;
       if (page() && page().board) { if (active) setActive(false); return; }
       var id = page() && page().id;
-      if (id !== historyPage) { history = []; historyPage = id; }
+      if (id !== historyPage) { history = []; historyPage = id; if (root.NoonerCorrect) root.NoonerCorrect.close(); }
       resize();
     }
   };

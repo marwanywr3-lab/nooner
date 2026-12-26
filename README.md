@@ -22,3 +22,8 @@ npm test
 
 ## Icons
 [Lucide](https://lucide.dev), ISC license (`public/js/icons.LICENSE.txt`).
+
+## LINA Correct
+
+تثبيت القلم لحظة بعد الرسم يرتب ما رُسم. الأشكال تُعرف على الجهاز (`public/js/shapes.js`)، والكتابة تُقرأ في الخادم (`worker/correct.js`) بنموذج Claude Haiku 5.5 ثم تُكتب بخط Playpen Sans Arabic كخطوط قلم.
+يحتاج الخادم سرًا باسم `ANTHROPIC_API_KEY` (Cloudflare ← الـ Worker ← Settings ← Variables and Secrets). بدونه تعمل الأشكال فقط. الحد 200 تحويل يوميًا لكل مستخدم.
