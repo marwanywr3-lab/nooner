@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var IN = 'nooner.in', OWNER = 'nooner.owner', NEXT = 'nooner.next';
-  var PRIVATE = ['nooner.v1', 'daftar.v1', 'nooner.lina.v2', 'nooner.lina.v1', 'nooner.remind.v1', 'nooner.correct.v1'];
+  var PRIVATE = ['nooner.v1', 'daftar.v1', 'nooner.lina.v2', 'nooner.lina.v1', 'nooner.remind.v1'];
 
   function move(store, from, to) {
     var value = store.getItem(from);

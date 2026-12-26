@@ -26,7 +26,7 @@
   var tool = 'select', sel = [], selConn = null, editing = null;
   var hist = [], redo = [], clip = null;
   var style = { c: '#3b82f6', sc: '#eab308', sw: 3, f: true, pen: 'pen', pc: '' };
-  var gesture = null, pointers = {}, space = false, held = null;
+  var gesture = null, pointers = {}, space = false;
   var built = false;
   var vp, world, itemsEl, svg, gOverlay, gConn, gShapes, marquee, titleInput, toolbar, styleBar, hint, zoomLabel;
   var domHtml = {}, domSvg = {};
@@ -353,7 +353,6 @@
     try { vp.setPointerCapture(e.pointerId); } catch (err) { /* لا يدعم */ }
     var ids = Object.keys(pointers);
     if (ids.length === 2) {
-      if (held) held.stop();
       var a = pointers[ids[0]], b = pointers[ids[1]];
       gesture = { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
       return;
@@ -390,7 +389,6 @@
       var spec = PENS[style.pen];
       gesture = { kind: 'pen', before: snap(), it: { id: C.uid(), t: 'draw', tool: style.pen, c: penColor(), sw: Math.round(style.sw * spec.mult * 10) / 10, x: 0, y: 0, w: 0, h: 0, f: false, z: maxZ() + 1, lk: false, p: [[Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]] }, last: p, lt: performance.now() };
       gesture.live = strokePath(gesture.it); gShapes.appendChild(gesture.live);
-      if (held && style.pen !== 'highlighter') held.down(e);
       return;
     }
     if (tool === 'eraser') { gesture = { kind: 'erase', before: snap() }; erase(p); return; }
@@ -449,7 +447,6 @@
     } else if (g.kind === 'resize') {
       resize(g, p, e.shiftKey);
     } else if (g.kind === 'pen') {
-      if (held && style.pen !== 'highlighter') held.move(e);
       var last = g.last;
       if (Math.hypot(p.x - last.x, p.y - last.y) * board.z < 1.5) return;
       var pt = [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
@@ -501,49 +498,8 @@
     renderItem(it); renderConns(); renderOverlay();
   }
 
-  function endPen(g) {
-    g.live.remove();
-    board.items.push(g.it); renderItem(g.it); commit(g.before);
-    if (root.NoonerCorrect) root.NoonerCorrect.stamp(g.it);
-  }
-
-  /* ثبت القلم: ننهي الخط ونسلّم الرسم إلى LINA Correct. الشكل يصير شكلًا حقيقيًا يتحرك ويتغير حجمه. */
-  function onHold() {
-    var g = gesture;
-    if (!g || g.kind !== 'pen') return;
-    gesture = null;
-    endPen(g);
-    var mine = board;
-    root.NoonerCorrect.run({
-      last: g.it, unit: 1 / board.z, locked: !!page.lock,
-      strokes: function () { return mine.items.filter(function (i) { return i.t === 'draw' && !i.lk; }).map(function (i) { return { id: i.id, t: i.tool, p: i.p, w: i.sw, c: i.c }; }); },
-      screen: function (b) { var r = vp.getBoundingClientRect(); return { x: r.left + board.vx + b.x * board.z, y: r.top + board.vy + b.y * board.z, w: b.w * board.z, h: b.h * board.z }; },
-      replace: function (keys, out) {
-        if (board !== mine || section.hidden || !keys.every(byId)) return null;
-        var before = snap(), z = maxZ() + 1, s = out.shape, fresh, old = board.items.filter(function (i) { return keys.indexOf(i.id) >= 0; });
-        var base = function (o) { return Object.assign({ id: C.uid(), x: 0, y: 0, w: 0, h: 0, c: out.c, tc: '', f: false, z: z, lk: false }, o); };
-        if (s && s.up) {
-          var sw = Math.max(1, Math.min(20, out.lines[0].w));
-          if (s.a) fresh = [base({ t: s.type, x: s.a[0], y: s.a[1], w: s.b[0] - s.a[0], h: s.b[1] - s.a[1], sw: sw })];
-          else fresh = [base({ t: s.type, x: s.x, y: s.y, w: Math.max(20, s.w), h: Math.max(20, s.h), sw: sw, tx: '' })];
-        } else fresh = out.lines.map(function (l) { return base({ t: 'draw', tool: out.t, sw: l.w, p: l.p }); });
-        board.items = board.items.filter(function (i) { return keys.indexOf(i.id) < 0; }).concat(fresh);
-        renderAll(); commit(before);
-        return function () {
-          if (board !== mine || section.hidden) return;
-          var now = snap(), ids = fresh.map(function (i) { return i.id; });
-          board.items = board.items.filter(function (i) { return ids.indexOf(i.id) < 0; }).concat(old);
-          board.conns = board.conns.filter(function (c) { return ids.indexOf(c.a) < 0 && ids.indexOf(c.b) < 0; });
-          sel = sel.filter(byId);
-          renderAll(); commit(now);
-        };
-      }
-    });
-  }
-
   function onUp(e) {
     delete pointers[e.pointerId];
-    if (held) held.stop();
     var g = gesture;
     if (g && g.kind === 'pinch') { if (Object.keys(pointers).length < 2) gesture = null; return; }
     if (!g) return;
@@ -556,7 +512,8 @@
     } else if (g.kind === 'resize' || g.kind === 'erase') {
       renderAll(); commit(g.before);
     } else if (g.kind === 'pen') {
-      endPen(g);
+      g.live.remove();
+      board.items.push(g.it); renderItem(g.it); commit(g.before);
     } else if (g.kind === 'connect') {
       g.line.remove();
       var to = hitId(document.elementFromPoint(e.clientX, e.clientY) || document.body);
@@ -600,7 +557,6 @@
     if (name !== 'select') select([]);
     renderStyleBar();
     if (name === 'image') { addImage(); }
-    if (name === 'pen' && root.NoonerCorrect) root.NoonerCorrect.hint();
   }
 
   function applyStyle(fn) {
@@ -804,8 +760,6 @@
     section.appendChild(styleBar); section.appendChild(zoom);
 
     root.NoonerLaser.attach(vp, function () { return tool === 'laser' && !space; });
-    if (root.NoonerCorrect) held = root.NoonerCorrect.holder(onHold);
-    vp.addEventListener('contextmenu', function (e) { if (tool === 'pen') e.preventDefault(); });
     vp.addEventListener('pointerdown', onDown);
     vp.addEventListener('pointermove', onMove);
     vp.addEventListener('pointerup', onUp);
@@ -893,7 +847,6 @@
     if (!built) return;
     commitEdit();
     section.hidden = true;
-    if (root.NoonerCorrect) root.NoonerCorrect.close();
     document.body.classList.remove('board-on');
   }
 

@@ -262,7 +262,7 @@ body.lina-open { padding-inline-end: 380px; }
 #page { position: relative; }
 #inkBase, #inkLive { position: absolute; top: 0; left: 0; z-index: 3; }
 #inkBase { pointer-events: none; }
-#inkLive { touch-action: none; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#inkLive { touch-action: none; pointer-events: none; }
 #drawBtn.is-on { background: var(--active); color: var(--text); }
 body.draw-on .lina-fab { display: none; }
 #drawBar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 46; max-width: 96vw; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border-input); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
@@ -601,21 +601,5 @@ dialog.tour { width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 2
 /* ---------- الملاحظات المؤقتة ---------- */
 #tempChip { align-self: flex-start; gap: 6px; margin: 0 0 8px; padding: 3px 10px; border: 1px solid var(--border-input); border-radius: 999px; font-size: 13px; color: var(--accent-text); }
 .due-quick .wk-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-
-/* LINA Correct: خط يد Playpen Sans Arabic (رخصة OFL)، يُحمّل عند أول تصحيح كتابة فقط */
-@font-face { font-family: NoonerHand; src: url(fonts/playpen-arabic-wght-normal.woff2) format('woff2'); font-weight: 100 800; font-display: block; unicode-range: U+D, U+20, U+A0, U+609, U+60C-60D, U+615, U+61B-61C, U+61F, U+621-63A, U+640-656, U+658, U+65A, U+660-671, U+679, U+67E, U+686, U+688, U+691, U+695, U+698, U+6A1, U+6A4, U+6A9, U+6AF, U+6B5, U+6BA, U+6BE, U+6C1-6C3, U+6C6, U+6CC, U+6CE, U+6D2-6D5, U+6DB, U+6F0-6F9, U+763, U+200C-200D, U+FB51, U+FB57-FB59, U+FB67-FB69, U+FB6B-FB6D, U+FB7B-FB7D, U+FB89, U+FB8B, U+FB8D, U+FB8F-FB91, U+FB93-FB95, U+FB9F, U+FBA7-FBA9, U+FBAB-FBAD, U+FBAF, U+FBB1-FBB6, U+FBB9, U+FBDA, U+FBFD-FBFF, U+FC31-FC32, U+FC5E-FC63, U+FD3E-FD3F, U+FE82, U+FE84, U+FE86, U+FE88, U+FE8A-FE8C, U+FE8E, U+FE90-FE92, U+FE94, U+FE96-FE98, U+FE9A-FE9C, U+FE9E-FEA0, U+FEA2-FEA4, U+FEA6-FEA8, U+FEAA, U+FEAC, U+FEAE, U+FEB0, U+FEB2-FEB4, U+FEB6-FEB8, U+FEBA-FEBC, U+FEBE-FEC0, U+FEC2-FEC4, U+FEC6-FEC8, U+FECA-FECC, U+FECE-FED0, U+FED2-FED4, U+FED6-FED8, U+FEDA-FEDC, U+FEDE-FEE0, U+FEE2-FEE4, U+FEE6-FEE8, U+FEEA-FEEC, U+FEEE, U+FEF0, U+FEF2-FEFC; }
-@font-face { font-family: NoonerHand; src: url(fonts/playpen-latin-wght-normal.woff2) format('woff2'); font-weight: 100 800; font-display: block; unicode-range: U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+329, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215, U+FEFF; }
 /* شريط الرسم يغطي أسفل الشاشة، فتطلع الرسائل فوق. */
 body.draw-on #toast { top: 64px; bottom: auto; z-index: 61; height: fit-content; }
-.lc-tag { position: fixed; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: min(340px, calc(100vw - 16px)); padding: 6px 12px; border: 1px solid var(--border-input); border-radius: 18px; background: var(--surface); color: var(--text); font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
-.lc-tag button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border-input); border-radius: 8px; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-.lc-tag button:hover { background: var(--hover); }
-.lc-done button { border: 0; padding: 0 4px; text-decoration: underline; }
-.lc-ask { flex-direction: column; align-items: stretch; padding: 14px 16px; border-radius: 12px; }
-.lc-ask p { margin: 0; color: var(--muted); line-height: 1.6; }
-.lc-row { display: flex; gap: 8px; }
-.lc-tag .lc-yes { background: var(--text); color: var(--bg); border-color: var(--text); }
-.lc-wait span { animation: lc-pulse 1.1s ease-in-out infinite alternate; }
-@keyframes lc-pulse { from { opacity: .5; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .lc-wait span { animation: none; } }
-@media print { .lc-tag { display: none !important; } }
