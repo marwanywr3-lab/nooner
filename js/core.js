@@ -205,6 +205,27 @@
   }
 
   /* نص الكتلة أيًا كان نوعها، للبحث والعدّ والتلخيص. */
+  /* ---------- الدفتر: أوراق مرتبة، كل ورقة صفحة من ملف PDF أو ورقة فارغة. الكتابة والملفات محفوظة خارج الصفحة (bookstore.js) ---------- */
+
+  var PAPERS = ['blank', 'lined', 'grid', 'dots'];
+  function cleanBook(b) {
+    b = b && typeof b === 'object' ? b : {};
+    var files = [], sheets = [], ids = {};
+    (Array.isArray(b.f) ? b.f : []).slice(0, 300).forEach(function (f) {
+      if (f && sid(f.id) && !ids[f.id]) { ids[f.id] = 1; files.push({ id: f.id, n: str(f.n, 200), p: Math.round(num(f.p, 1, 10000, 1)) }); }
+    });
+    (Array.isArray(b.s) ? b.s : []).slice(0, 10000).forEach(function (x) {
+      if (!x || !sid(x.id) || ids[x.id]) return;
+      var o = { id: x.id, w: num(x.w, 50, 6000, 595), h: num(x.h, 50, 6000, 842) };
+      if (sid(x.f) && ids[x.f] === 1) { o.f = x.f; o.n = Math.round(num(x.n, 1, 10000, 1)); } else o.k = PAPERS.indexOf(x.k) >= 0 ? x.k : 'blank';
+      if (x.m === true) o.m = true;
+      ids[x.id] = 2;
+      sheets.push(o);
+    });
+    if (!sheets.length) sheets.push({ id: uid(), w: 595, h: 842, k: 'lined' });
+    return { f: files, s: sheets };
+  }
+
   function blockText(b) {
     if (!b.data) return textOf(b.html);
     var d = b.data;
@@ -245,6 +266,7 @@
     };
     if (data.expiresAt) page.expiresAt = data.expiresAt;
     if (data.kind === 'board') page.board = cleanBoard(data.board);
+    if (data.kind === 'book') page.book = cleanBook(data.book);
     state.pages[page.id] = page;
     state.order.push(page.id);
     return page;
@@ -332,6 +354,8 @@
     if (source.props) copy.props = JSON.parse(JSON.stringify(source.props));
     if (source.ink) copy.ink = JSON.parse(JSON.stringify(source.ink));
     if (source.board) copy.board = JSON.parse(JSON.stringify(source.board));
+    /* لكل ورقة معرّف جديد، وo يدل على الأصل حتى تُنسخ كتابته (book.js). */
+    if (source.book) copy.book = { f: source.book.f.map(function (f) { return Object.assign({}, f); }), s: source.book.s.map(function (x) { return Object.assign({}, x, { id: uid(), o: x.id }); }) };
     kids.forEach(function (kid) {
       var kidCopy = duplicatePage(state, kid.id, copy.id);
       copy.blocks.forEach(function (b) { if (b.type === 'page' && b.pageId === kid.id) b.pageId = kidCopy.id; });
@@ -702,6 +726,7 @@
       if (lock) { state.pages[id].lock = lock; blank(state.pages[id]); }
       if (typeof p.pub === 'string' && /^[a-z0-9]{16}$/.test(p.pub)) state.pages[id].pub = p.pub;
       if (!lock && p.board && typeof p.board === 'object') state.pages[id].board = cleanBoard(p.board);
+      if (!lock && p.book && typeof p.book === 'object') state.pages[id].book = cleanBook(p.book);
       state.order.push(id);
     });
     /* يقطع الآباء المفقودين والحلقات. */
@@ -925,7 +950,7 @@
     listNumber: listNumber, shortcutFor: shortcutFor, inlineMarkdown: inlineMarkdown,
     markdownToBlocks: markdownToBlocks, blocksToMarkdown: blocksToMarkdown, fold: fold, search: search,
     stats: stats, normalize: normalize, createHistory: createHistory,
-    DATA_TYPES: DATA_TYPES, defaultData: defaultData, cleanData: cleanData, cleanBoard: cleanBoard,
+    DATA_TYPES: DATA_TYPES, defaultData: defaultData, cleanData: cleanData, cleanBoard: cleanBoard, cleanBook: cleanBook, PAPERS: PAPERS,
     blockText: blockText, boardText: boardText, pageText: pageText
   };
 
