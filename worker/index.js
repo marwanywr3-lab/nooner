@@ -3,7 +3,6 @@
    Durable Object يتسلسل فيه الكتابات، فلا يكتب جهازان فوق بعض. */
 import { verifyToken } from '@clerk/backend';
 import { PushBox } from './push.js';
-import { countUse, handleCorrect } from './correct.js';
 
 const MAX_BODY = 5 * 1024 * 1024;
 const CHUNK = 500000;
@@ -101,10 +100,6 @@ export class SyncRoom {
   }
 
   async fetch(request) {
-    if (new URL(request.url).pathname === '/use') {
-      const { day, limit } = await request.json();
-      return json(200, await countUse(this.storage, day, limit));
-    }
     if (new URL(request.url).pathname === '/push') {
       const [status, body] = await new PushBox(this.storage).handle(await request.json());
       return json(status, body);
@@ -361,9 +356,6 @@ export default {
     if (path.startsWith('/api/public/')) return handlePublic(request, { rooms });
     if (path === '/api/publish') return handlePublish(request, { verify: verifyToken, secretKey: env.CLERK_SECRET_KEY, parties, rooms });
     if (path === '/api/push') return handlePush(request, { verify: verifyToken, secretKey: env.CLERK_SECRET_KEY, parties, rooms });
-    if (path === '/api/correct') {
-      return handleCorrect(request, { verify: verifyToken, secretKey: env.CLERK_SECRET_KEY, parties, apiKey: env.ANTHROPIC_API_KEY, rooms });
-    }
     if (path === '/api/ai') {
       return handleAi(request, { verify: verifyToken, secretKey: env.CLERK_SECRET_KEY, parties, apiKey: env.GEMINI_API_KEY });
     }

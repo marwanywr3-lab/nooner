@@ -1375,7 +1375,6 @@
       pick(t('setTheme'), [[t('dark'), dark, toggleTheme], [t('light'), !dark, toggleTheme]]),
       pick(t('setText'), [[t('normalText'), !isBold(), toggleWeight], [t('heavyText'), isBold(), toggleWeight]]),
       el('div', {}, window.NoonerDay ? [window.NoonerDay.reminders(openSettings)] : []),
-      el('div', {}, window.NoonerCorrect ? [el('h4', { text: window.NoonerCorrect.name() })].concat(window.NoonerCorrect.rows(pick), [el('p', { class: 'muted', text: window.NoonerCorrect.about() })]) : []),
       el('h4', { text: t('setData') }),
       el('div', { class: 'list' }, [
         item(t('backup'), 'download', backup),
