@@ -1,29 +1,35 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v35';
+const CACHE = 'nooner-v36';
+/* مكتبة PDF كبيرة ولا تتغير، فلها مخزن يبقى بين الإصدارات ولا تُحمّل إلا عند أول ملف. غيّر الرقم عند تحديثها. */
+const LIB = 'nooner-pdf-1';
 const FILES = [
   './',
   'index.html',
-  'styles.css?v=18',
+  'styles.css?v=19',
   'config.js',
   'js/i18n.js?v=9',
-  'js/icons.js?v=8',
-  'js/core.js?v=8',
+  'js/icons.js?v=9',
+  'js/core.js?v=9',
   'js/plan.js?v=2',
   'js/laser.js?v=1',
   'js/render.js?v=1',
   'js/blocks.js?v=4',
   'js/board.js?v=4',
-  'js/app.js?v=13',
-  'js/knowledge.js?v=6',
-  'js/safe.js?v=2',
+  'js/app.js?v=14',
+  'js/knowledge.js?v=7',
+  'js/safe.js?v=3',
   'js/remind.js?v=1',
-  'js/day.js?v=3',
-  'js/temp.js?v=2',
+  'js/day.js?v=4',
+  'js/temp.js?v=3',
+  'js/bookcore.js?v=1',
+  'js/bookstore.js?v=1',
+  'js/bookexport.js?v=1',
+  'js/book.js?v=1',
   'js/tour.js?v=1',
-  'js/sync.js?v=16',
-  'js/draw.js?v=6',
-  'js/actions.js?v=2',
+  'js/sync.js?v=17',
+  'js/draw.js?v=7',
+  'js/actions.js?v=3',
   'js/lina.js?v=8',
   'js/gate.js?v=3',
   'welcome.html',
@@ -52,7 +58,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== LIB).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -61,6 +67,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (new URL(req.url).pathname.includes('/vendor/pdf/')) {
+    event.respondWith(caches.open(LIB).then((cache) => cache.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
   /* صفحة العرض العام ملف واحد مهما كان الرابط، فلا نخزن نسخة لكل رابط. */
   const path = new URL(req.url).pathname;
   const key = path.endsWith('/view.html') ? 'view.html' : req.mode === 'navigate' && new URL(self.registration.scope).pathname === path ? './' : req;

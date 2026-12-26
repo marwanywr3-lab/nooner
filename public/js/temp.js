@@ -95,7 +95,7 @@
 
   window.NoonerTemp = {
     ask: ask, show: show, expire: expire,
-    menu: function (p) { return [{ label: t('change'), icon: 'timer', run: function () { ask(p); } }]; },
+    menu: function (p) { return p.book ? [] : [{ label: t('change'), icon: 'timer', run: function () { ask(p); } }]; },
     commands: function () { return [{ label: t('title'), icon: 'timer', run: function () { ask(null); } }]; }
   };
   show(N.current());

@@ -212,7 +212,7 @@
       pages: pages, start: pages.indexOf(page), exit: exit,
       isDone: function (p) { return p.done === true; },
       setDone: function (p, v) { if (v) p.done = true; else delete p.done; p.updatedAt = Date.now(); N.save(); },
-      link: function (name) { var p = C.findByTitle(N.state(), name); return p && !p.board ? function () { document.removeEventListener('keydown', key, true); r.node.remove(); N.openPage(p.id); read(p); } : null; }
+      link: function (name) { var p = C.findByTitle(N.state(), name); return p && !p.board && !p.book ? function () { document.removeEventListener('keydown', key, true); r.node.remove(); N.openPage(p.id); read(p); } : null; }
     });
     r.node.classList.add('over');
     document.addEventListener('keydown', key, true);
@@ -237,7 +237,7 @@
 
   function publish(page) {
     /* تُنشر الصفحة وصفحاتها الفرعية المباشرة، ونعرض أسماءها قبل النشر. */
-    var s = N.state(), pages = [page].concat(C.children(s, page.id).filter(function (p) { return !p.board && !p.lock && !p.expiresAt; })).slice(0, 60);
+    var s = N.state(), pages = [page].concat(C.children(s, page.id).filter(function (p) { return !p.board && !p.book && !p.lock && !p.expiresAt; })).slice(0, 60);
     var go = el('button', { class: 'btn primary', text: t(page.pub ? 'kn_update' : 'kn_publish'), onclick: function () {
       go.disabled = true;
       var body = { lang: s.lang, pages: pages.map(function (p) {
@@ -256,7 +256,7 @@
   function unpublish(page) { send({ slug: page.pub, remove: true }).then(function (res) { if (res) { mark(N.state().pages[page.id] || page, null); N.toast(t('kn_pubOff')); } }); }
 
   function menu(page) {
-    if (page.board || page.lock) return [];
+    if (page.board || page.book || page.lock) return [];
     var out = [
       { label: t('kn_reading'), icon: 'book-open', run: function () { read(page); } },
       { label: t('kn_present'), icon: 'presentation', run: function () { R.present(page, {}); } },
@@ -275,7 +275,7 @@
       { label: t('newPage'), icon: 'square-pen', run: click('newPageBtn') }, { label: t('w_newBoard'), icon: 'layout-dashboard', run: click('newBoardBtn') },
       { label: t('kn_quick'), icon: 'search', run: N.search }, { label: t('kn_daily'), icon: 'calendar', run: daily },
       { label: t('kn_graph'), icon: 'network', run: graph }, { label: t('kn_tags'), icon: 'tag', run: tags }
-    ].concat(window.NoonerTemp.commands(), window.NoonerDay.commands(), window.NoonerDay.menu(N.current()), window.NoonerSafe.menu(N.current()), window.NoonerSafe.data(), menu(N.current()), [
+    ].concat(window.NoonerTemp.commands(), window.NoonerBook ? window.NoonerBook.commands() : [], window.NoonerDay.commands(), window.NoonerDay.menu(N.current()), window.NoonerSafe.menu(N.current()), window.NoonerSafe.data(), menu(N.current()), [
       { label: t('settings'), icon: 'settings', run: N.settings },
       { label: t('templates'), icon: 'layout-template', run: N.templates }, { label: t('kn_import'), icon: 'upload', run: function () { file.click(); } },
       { label: t('kn_exportAll'), icon: 'download', run: exportAll }, { label: t('backup'), icon: 'download', run: N.backup },
@@ -307,6 +307,6 @@
 
   function data() { return [{ label: t('kn_import'), icon: 'upload', run: function () { file.click(); } }, { label: t('kn_exportAll'), icon: 'download', run: exportAll }]; }
 
-  window.NoonerKnow = { menu: menu, data: data, afterRender: function (page) { closePop(); if (!page.board) { drawProps(page); drawLinks(page); } } };
+  window.NoonerKnow = { menu: menu, data: data, afterRender: function (page) { closePop(); if (!page.board && !page.book) { drawProps(page); drawLinks(page); } } };
   window.NoonerKnow.afterRender(N.current());
 })();

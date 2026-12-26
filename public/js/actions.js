@@ -22,10 +22,10 @@
     var pages = state.order.map(function (id) { return state.pages[id]; }).filter(function (p) { return C.isLive(state, p.id) && !p.lock; }); /* المقفلة لا تُرسل أبدًا */
     pages.sort(function (a, b) { return (b.id === state.currentId) - (a.id === state.currentId) || (b.updatedAt || 0) - (a.updatedAt || 0); });
     pages.forEach(function (p) {
-      var head = '## ' + (p.title || 'بدون عنوان') + ' (page_id: ' + p.id + (p.parentId ? ', parent_id: ' + p.parentId : '') + ')' + (p.id === state.currentId ? ' [الصفحة المفتوحة الآن]' : '') + (p.board ? ' [لوح، للقراءة فقط]' : '');
+      var head = '## ' + (p.title || 'بدون عنوان') + ' (page_id: ' + p.id + (p.parentId ? ', parent_id: ' + p.parentId : '') + ')' + (p.id === state.currentId ? ' [الصفحة المفتوحة الآن]' : '') + (p.board ? ' [لوح، للقراءة فقط]' : p.book ? ' [دفتر أو PDF، محتواه لا يصلك]' : '');
       if (total + head.length > budget) return;
       var seen = { blocks: [], full: true }, lines = [head], size = head.length;
-      if (p.board) {
+      if (p.board || p.book) {
         var text = C.pageText(p).slice(0, Math.max(0, budget - total - size));
         lines.push(text); size += text.length; seen.full = false;
       } else {
@@ -53,7 +53,7 @@
     var keep = function (id) { if (!(id in undo.pages)) undo.pages[id] = state.pages[id] ? JSON.stringify(state.pages[id]) : null; };
     var page = function (id) {
       var p = view.pages[id] && Object.prototype.hasOwnProperty.call(view.pages, id) ? state.pages[id] : null;
-      return p && !p.board && !p.lock && C.isLive(state, id) ? p : null;
+      return p && !p.board && !p.book && !p.lock && C.isLive(state, id) ? p : null;
     };
     var blockAt = function (p, n) {
       var id = view.pages[p.id].blocks[Number(n) - 1];

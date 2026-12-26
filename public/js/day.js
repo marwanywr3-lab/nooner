@@ -206,7 +206,7 @@
     chip: chip, edit: edit, open: open, close: close, capture: capture, reminders: reminders,
     refresh: function () { if (isOpen()) draw(); },
     complete: function (b) { var next = P.complete(b, today()); if (next) N.toast(t('nextOn', { d: dayName(next) })); },
-    menu: function (page) { return page.board || page.lock || !window.NoonerLina ? [] : [{ label: t('lina'), icon: 'list-checks', run: function () { window.NoonerLina.ask(t('linaAsk')); } }]; },
+    menu: function (page) { return page.board || page.book || page.lock || !window.NoonerLina ? [] : [{ label: t('lina'), icon: 'list-checks', run: function () { window.NoonerLina.ask(t('linaAsk')); } }]; },
     commands: function () { return [{ label: t('day'), icon: 'sun', run: open }, { label: t('capture'), icon: 'inbox', run: function () { capture(); } }]; },
     label: t
   };

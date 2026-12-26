@@ -25,7 +25,19 @@
     return Object.assign({}, local, { pages: pages, order: order, currentId: currentId, tabs: tabs, flags: flags });
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { merge: merge }; return; }
+  /* الدفاتر وملفات PDF تبقى على جهازها: لا تُرفع صفحاتها، ولا تختفي عند استقبال نسخة الخادم. */
+  function shared(state) {
+    var pages = state.pages || {}, ids = Object.keys(pages).filter(function (id) { return pages[id] && pages[id].book; });
+    if (!ids.length) return state;
+    var out = Object.assign({}, state, { pages: Object.assign({}, pages) }), stays = function (id) { return ids.indexOf(id) < 0; };
+    ids.forEach(function (id) { delete out.pages[id]; });
+    out.order = (state.order || []).filter(stays);
+    out.tabs = (state.tabs || []).filter(stays);
+    if (!stays(state.currentId)) out.currentId = out.order[0] || null;
+    return out;
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { merge: merge, shared: shared }; return; }
   if (!root.NOONER_CONFIG || !root.NOONER_CONFIG.clerkKey) return;
 
   var cfg = root.NOONER_CONFIG;
@@ -71,9 +83,10 @@
   async function token() { return clerk.session.getToken(); }
 
   async function push() {
+    timer = null; /* وإلا بقي الجهاز بعد أول تعديل لا يستقبل تغييرات الأجهزة الأخرى حتى يُعاد فتحه */
     if (!clerk || !clerk.session) return;
     if (pushing) { again = true; return; }
-    var s = state(), json = JSON.stringify(s);
+    var s = shared(state()), json = JSON.stringify(s);
     if (json === lastJson) return;
     pushing = true;
     try {
@@ -81,7 +94,7 @@
       if (res.status === 409) {
         var doc = await res.json();
         version = doc.version;
-        root.Nooner.replace(merge(s, doc.state || {}));
+        root.Nooner.replace(merge(state(), doc.state || {}));
         lastJson = null;
         pushing = false;
         return push();

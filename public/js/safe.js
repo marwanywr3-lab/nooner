@@ -290,6 +290,7 @@
     forgetAll: function () { open = {}; }, versions: versions,
     menu: function (p) {
       if (p.lock) return open[p.id] ? [{ label: t('lockNow'), icon: 'lock', run: function () { shut(p.id); } }, { label: t('remove'), icon: 'lock-open', run: function () { unlockPage(N.state().pages[p.id]); } }] : [];
+      if (p.book) return []; /* كتابة الدفتر وملفاته لا تدخل في السجل ولا القفل */
       var out = [{ label: t('hist'), icon: 'history', run: function () { history(p); } }];
       if (!p.board) out.push({ label: t('lock'), icon: 'lock', run: function () { lockPage(p); } });
       return out;
