@@ -148,6 +148,24 @@
     return swaps >= 8 && Math.min.apply(0, r) < Math.max.apply(0, r) * 0.75;
   }
 
+  /* قلب: ثلمة في منتصف الأعلى، ويضيق حتى رأس واحد في الأسفل. */
+  function isHeart(p, b) {
+    var top = [], low = [], i, k, n = 20;
+    for (i = 0; i < n; i++) { top.push(Infinity); low.push(-Infinity); }
+    p.forEach(function (q) { k = Math.min(n - 1, Math.floor((q[0] - b.x) / b.w * n)); top[k] = Math.min(top[k], q[1]); low[k] = Math.max(low[k], q[1]); });
+    var notch = -Infinity, at = 0;
+    for (i = 6; i < 14; i++) if (top[i] < Infinity && top[i] > notch) { notch = top[i]; at = i; }
+    var left = Math.min.apply(0, top.slice(0, at)), right = Math.min.apply(0, top.slice(at + 1));
+    var depth = notch - Math.max(left, right);
+    if (depth < b.h * 0.1 || depth > b.h * 0.65) return false;
+    function span(from, to) {
+      var xs = p.filter(function (q) { var y = (q[1] - b.y) / b.h; return y >= from && y < to; }).map(function (q) { return q[0]; });
+      return xs.length ? [Math.min.apply(0, xs), Math.max.apply(0, xs)] : [0, 0];
+    }
+    var foot = span(0.86, 1.01), belly = span(0.2, 0.5), mid = (foot[0] + foot[1]) / 2;
+    return foot[1] - foot[0] < b.w * 0.5 && belly[1] - belly[0] > b.w * 0.8 && Math.abs(mid - (b.x + b.w / 2)) < b.w * 0.24;
+  }
+
   function closedShape(raw) {
     var b = box(raw), size = Math.hypot(b.w, b.h), total = length(raw);
     if (Math.min(b.w, b.h) < size * 0.12 || dist(raw[0], raw[raw.length - 1]) > Math.min(total * 0.14, size * 0.36)) return null;
@@ -157,6 +175,7 @@
       out.type = 'ellipse'; out.up = true;
       return out;
     }
+    if (total < (b.w + b.h) * 2.6 && isHeart(p, b)) { out.type = 'heart'; return out; }
     var c = corners(p, size);
     if (isStar(c, b)) { out.type = 'star'; out.up = true; return out; }
     if (total > (b.w + b.h) * 2.4) return null;
@@ -216,6 +235,15 @@
       var e = [];
       for (i = 0; i <= 48; i++) e.push([s.x + s.w / 2 + Math.cos(i * Math.PI / 24) * s.w / 2, s.y + s.h / 2 + Math.sin(i * Math.PI / 24) * s.h / 2]);
       out = [e];
+    } else if (s.type === 'heart') {
+      var hp = [];
+      for (i = 0; i <= 48; i++) {
+        var g = i * Math.PI / 24, hy = 13 * Math.cos(g) - 5 * Math.cos(2 * g) - 2 * Math.cos(3 * g) - Math.cos(4 * g);
+        var pt = [s.x + s.w / 2 + Math.pow(Math.sin(g), 3) * s.w / 2, s.y + (11.95 - hy) / 28.95 * s.h];
+        hp.push(pt);
+        if (i % 24 === 0) hp.push(pt);
+      }
+      out = [hp];
     } else if (s.type === 'star') {
       var st = [];
       for (i = 0; i < 10; i++) { var k = i % 2 ? 0.42 : 1, t = -Math.PI / 2 + i * Math.PI / 5; st.push([s.x + s.w / 2 + Math.cos(t) * s.w / 2 * k, s.y + s.h / 2 + Math.sin(t) * s.h / 2 * k]); }

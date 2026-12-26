@@ -39,3 +39,10 @@ test('القرار: شكل أو كتابة', () => {
 test('النصوص متطابقة بين اللغتين', () => {
   assert.deepEqual(Object.keys(Correct.T.ar).sort(), Object.keys(Correct.T.en).sort());
 });
+
+test('ما انتهى تثبيته لا ينضم للرسمة التالية، إلا نقطة صغيرة', () => {
+  const a = seg('a', 0, 0, 200, 180), b = seg('b', 220, 0, 420, 180), done = { a: true };
+  assert.equal(keys(Correct.fresh([a, b], 'b', done)), 'b');
+  assert.equal(keys(Correct.fresh([a, dot('c', 90, 200)], 'c', done)), 'ac');
+  assert.equal(keys(Correct.fresh([a, b], 'b', {})), 'ab');
+});
