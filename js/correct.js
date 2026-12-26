@@ -232,7 +232,10 @@
     if (run) { n.type = 'button'; n.addEventListener('click', run); }
     return n;
   }
-  function toast(m, a, run) { root.Nooner.toast(m, a, run); }
+  /* الرسائل بجانب الكتابة نفسها: أسفل الشاشة يغطيه شريط الرسم. */
+  function say(rect, text, action, run) {
+    showTag('lc-say', rect, [node('span', '', text)].concat(action ? [node('button', '', action, function () { closeTag(); run(); })] : []), action ? 12000 : 4500);
+  }
 
   function apply(target, list, out) {
     var keys = list.map(function (s) { return s.key; });
@@ -253,10 +256,9 @@
 
   var busy = 0;
   function read(target, list) {
-    if (target.locked) { toast(t('locked')); return Promise.resolve(); }
     var b = around(list), id = ++busy, last = list[list.length - 1], mean = median(list.map(function (s) { return s.w; }));
     function put(text) {
-      return write(text, b, mean).then(function (lines) { if (lines.length) apply(target, list, { t: last.t, c: last.c, lines: lines }); else toast(t('none')); });
+      return write(text, b, mean).then(function (lines) { if (lines.length) apply(target, list, { t: last.t, c: last.c, lines: lines }); else say(target.screen(b), t('none')); });
     }
     showTag('lc-wait', target.screen(b), [node('span', '', t('reading'))]);
     return root.NoonerSync.token().then(function (token) {
@@ -269,12 +271,13 @@
       return res.json();
     }).then(function (data) {
       if (id === busy) closeTag();
-      if (!data.text) { toast(t('none')); return null; }
-      if (!data.sure) { toast(t('unsure') + '\u2068' + data.text + '\u2069', t('use'), function () { put(data.text); }); return null; }
+      if (!data.text) { say(target.screen(b), t('none')); return null; }
+      /* الحرف الواحد نطبقه ولو كان تخمينًا، والرجوع بضغطة. الكلمة غير المؤكدة نسأل عنها. */
+      if (!data.sure && data.text.length > 2) { say(target.screen(b), t('unsure') + '\u2068' + data.text + '\u2069', t('use'), function () { put(data.text); }); return null; }
       return put(data.text);
     }).catch(function (e) {
       if (id === busy) closeTag();
-      toast(t({ signin: 'signin', 401: 'signin', 429: 'limit', 503: 'notReady', 404: 'notReady' }[e.message] || 'fail'));
+      say(target.screen(b), t({ signin: 'signin', 401: 'signin', 429: 'limit', 503: 'notReady', 404: 'notReady' }[e.message] || 'fail'));
     });
   }
 
@@ -290,7 +293,7 @@
 
   /* ---------- القرار ---------- */
 
-  var times = {};
+  var times = {}, tried = {};
   function keyOf(s) { return s.id || [s.p.length, s.p[0], s.p[s.p.length - 1]].join('|'); }
   function stamp(s) { times[keyOf(s)] = Date.now(); }
 
@@ -322,6 +325,15 @@
     return Math.max(ink.w, ink.h) / unit >= 9 ? { text: near } : null;
   }
 
+  /* ما ثبّت عليه المستخدم من قبل انتهى، ولا يدخل مع الرسمة التالية. إلا إذا كان الجديد صغيرًا بجانبه، مثل نقطة نسيها. */
+  function fresh(list, lastKey, done) {
+    var last = list.filter(function (s) { return s.key === lastKey; })[0], old = list.filter(function (s) { return done[s.key]; });
+    if (!last || !old.length) return list;
+    var b = S.box(last.p), near = Math.max.apply(0, old.map(function (s) { return S.box(s.p).h; }));
+    var small = Math.max(b.w, b.h) < near * 0.4;
+    return small ? list : list.filter(function (s) { return !done[s.key] || s === last; });
+  }
+
   /* target: {strokes(): [{id?, t, p, w, c}], last, unit, locked, screen(box), replace(keys, out)} */
   function run(target) {
     var s = load();
@@ -329,10 +341,12 @@
     var now = Date.now(), lastKey = keyOf(target.last);
     var list = target.strokes().filter(function (x) { return x.t !== 'highlighter' && now - (times[keyOf(x)] || 0) < 120000; })
       .map(function (x) { return { key: keyOf(x), t: x.t, p: x.p, w: x.w, c: x.c }; });
+    list = fresh(list, lastKey, tried);
     var words = s.mode !== 'shapes' && !target.locked, what = decide(list, lastKey, target.unit, words);
     if (!what) return;
+    (what.text || what.list).forEach(function (x) { tried[x.key] = true; });
     if (what.shape) applyShape(target, what.list, what.shape);
-    else if (target.locked) { if (s.mode !== 'shapes') toast(t('locked')); }
+    else if (target.locked) { if (s.mode !== 'shapes') say(target.screen(around(what.text)), t('locked')); }
     else if (s.mode === 'ask') consent(target, what.text);
     else if (s.mode === 'all') read(target, what.text);
   }
@@ -351,7 +365,7 @@
   function hint() {
     if (load().hinted || load().mode === 'off') return;
     set('hinted', true);
-    toast(t('hint'));
+    root.Nooner.toast(t('hint'));
   }
 
   /* صفوف نافذة الإعدادات. pick من app.js. */
@@ -363,7 +377,7 @@
     ];
   }
 
-  var api = { run: run, holder: holder, stamp: stamp, keyOf: keyOf, hint: hint, rows: rows, name: function () { return t('name'); }, about: function () { return t('askBody'); }, close: closeTag, write: write, picture: picture, group: group, decide: decide, trace: trace, T: T };
+  var api = { run: run, holder: holder, stamp: stamp, keyOf: keyOf, hint: hint, rows: rows, name: function () { return t('name'); }, about: function () { return t('askBody'); }, close: closeTag, write: write, picture: picture, group: group, decide: decide, fresh: fresh, trace: trace, T: T };
   root.NoonerCorrect = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

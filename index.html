@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="nooner">
   <meta name="application-name" content="nooner">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <aside id="sidebar" aria-label="Pages" data-i18n-aria="pagesNav">
@@ -107,8 +107,8 @@
   <script src="js/render.js?v=1"></script>
   <script src="config.js"></script>
   <script src="js/blocks.js?v=4"></script>
-  <script src="js/shapes.js?v=1"></script>
-  <script src="js/correct.js?v=1"></script>
+  <script src="js/shapes.js?v=2"></script>
+  <script src="js/correct.js?v=2"></script>
   <script src="js/board.js?v=3"></script>
   <script src="js/app.js?v=12"></script>
   <script src="js/knowledge.js?v=6"></script>
@@ -123,6 +123,23 @@
   <script src="js/lina.js?v=8"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      /* نزلت نسخة جديدة والصفحة مفتوحة على القديمة: نحدّثها فورًا إذا لم يبدأ المستخدم، وإلا نعرض عليه. */
+      (function () {
+        var had = !!navigator.serviceWorker.controller, used = false, asked = Date.now();
+        ['pointerdown', 'keydown'].forEach(function (n) { addEventListener(n, function () { used = true; }, { capture: true, once: true }); });
+        function go() { Nooner.saveNow(); location.reload(); }
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!had) { had = true; return; }
+          if (!used) { go(); return; }
+          var ar = document.documentElement.lang === 'ar';
+          Nooner.toast(ar ? 'نزلت نسخة جديدة من nooner' : 'A new version of nooner is ready', ar ? 'حدّث' : 'Update', go);
+        });
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden || Date.now() - asked < 3600000) return;
+          asked = Date.now();
+          navigator.serviceWorker.getRegistration().then(function (r) { if (r) return r.update(); }).catch(function () {});
+        });
+      })();
       addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     }
   </script>
