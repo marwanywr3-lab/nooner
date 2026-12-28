@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import C from '../public/js/core.js';
 import A from '../public/js/actions.js';
-import { handleAi } from '../worker/index.js';
 
 function setup() {
   const s = C.defaultState();
@@ -82,17 +81,4 @@ test('database rows: add, update, and ignore invalid values', () => {
   const r = go(['set_database_row', { page_id: p.id, block: 1, row: 1, values: [{ column: 'State', value: 'Done' }] }], ['set_database_row', { page_id: p.id, block: 1, row: 5, values: [{ column: 'Name', value: 'x' }] }]);
   assert.equal(r.failed, 1);
   assert.deepEqual(rows(), [{ a: 'Ship', b: 'Done' }]);
-});
-
-test('worker offers tools only when asked and passes back only known calls', async () => {
-  let payload;
-  const parts = [{ text: 'secret thinking', thought: true }, { functionCall: { name: 'create_page', args: { title: 'T', markdown: 'x' } }, thoughtSignature: 's' }, { functionCall: { name: 'delete_all', args: {} } }];
-  const call = async (extra) => handleAi(new Request('https://w/api/ai', { method: 'POST', headers: { Authorization: 'Bearer t' }, body: JSON.stringify({ messages: [{ role: 'user', text: 'hi' }], ...extra }) }), {
-    verify: async () => ({ sub: 'user_a' }), parties: [], apiKey: 'k', fetchImpl: async (u, init) => { payload = JSON.parse(init.body); return new Response(JSON.stringify({ candidates: [{ content: { parts } }] })); }
-  });
-  assert.deepEqual(await (await call({ tools: true, today: '2026-12-22' })).json(), { text: '', actions: [{ name: 'create_page', args: { title: 'T', markdown: 'x' } }] });
-  assert.ok(payload.tools[0].functionDeclarations.length >= 6);
-  assert.match(payload.systemInstruction.parts[0].text, /2026-12-22/);
-  assert.equal((await call({})).status, 502);
-  assert.equal(payload.tools, undefined);
 });

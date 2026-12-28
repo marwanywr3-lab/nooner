@@ -6,11 +6,11 @@
   var KEY = 'nooner.lina.v2';
   var OLD_KEY = 'nooner.lina.v1';
   var LOGO = 'icons/lina.png';
-  var SEND_LAST = 30;        /* رسائل المحادثة الحالية المرسلة في كل طلب */
+  var SEND_LAST = 12;        /* رسائل المحادثة الحالية المرسلة في كل طلب */
   var MAX_CHATS = 50;
   var MAX_CHAT_MSGS = 200;
-  var PAGES_BUDGET = 50000;  /* الحد الكلي للسياق في الـ Worker هو 60000 */
-  var CHATS_BUDGET = 8000;
+  var PAGES_BUDGET = 30000;  /* الصفحة المفتوحة أولًا ثم الأحدث. كل زيادة هنا ترفع تكلفة كل سؤال */
+  var CHATS_BUDGET = 3000;
 
   var T = {
     ar: {
@@ -18,6 +18,7 @@
       newChat: 'محادثة جديدة', history: 'المحادثات السابقة', noHistory: 'ما فيه محادثات سابقة.', untitled: 'محادثة جديدة',
       del: 'حذف', delConfirm: 'تحذف هذي المحادثة؟', thinking: 'LINA تفكر...',
       signin: 'سجّل دخول عشان تستخدم LINA.', fail: 'ما قدرت أرد الحين. حاول مرة ثانية.',
+      limit: 'خلصت طلباتك اليوم (30 طلب). تتجدد الساعة 12 بالليل بتوقيت السعودية.', left: 'باقي لك اليوم: ', refused: 'ما أقدر أساعد في هذا الطلب.', cut: 'الطلب طويل وما اكتمل. قسّمه على أكثر من طلب.',
       s1: 'لخّص آخر صفحاتي', s2: 'رتّب الصفحة المفتوحة', s3: 'أنشئ صفحة فيها خطة ليومي', s4: 'أنشئ صفحة مهام من ملاحظاتي',
       created: 'أنشأت', edited: 'عدّلت', undo: 'تراجع', undone: 'تم التراجع', done: 'تم.', partial: 'بعض التعديلات لم تُنفَّذ.', none: 'لم يُنفَّذ أي تعديل. حدّد لي الصفحة وحاول مرة ثانية.',
       undoAsk: 'تغيّرت الصفحة بعد تعديل LINA. التراجع يلغي تعديلاتك اللاحقة عليها أيضًا. تكمل؟'
@@ -27,6 +28,7 @@
       newChat: 'New chat', history: 'Previous chats', noHistory: 'No previous chats yet.', untitled: 'New chat',
       del: 'Delete', delConfirm: 'Delete this chat?', thinking: 'LINA is thinking...',
       signin: 'Sign in to use LINA.', fail: 'I could not answer right now. Please try again.',
+      limit: 'You have used your 30 requests for today. They renew at midnight, Saudi time.', left: 'Left today: ', refused: 'I can’t help with this request.', cut: 'This request was too long to finish. Split it into smaller ones.',
       s1: 'Summarize my recent pages', s2: 'Tidy up the open page', s3: 'Create a page with a plan for my day', s4: 'Create a task page from my notes',
       created: 'Created', edited: 'Edited', undo: 'Undo', undone: 'Undone', done: 'Done.', partial: 'Some changes could not be made.', none: 'No changes were made. Tell me which page and try again.',
       undoAsk: 'The page changed after LINA edited it. Undo also removes your later edits to it. Continue?'
@@ -224,6 +226,7 @@
     if (wasEmpty) log.textContent = '';
     bubble('user', text);
     setBusy(true);
+    var left = null;
     try {
       var token = await root.NoonerSync.token();
       if (!token) throw new Error('signin');
@@ -236,8 +239,9 @@
           context: view.text + chatsMemory(), tools: true, today: root.Core.dayTitle()
         })
       });
-      if (!res.ok) throw new Error('http ' + res.status);
-      var data = await res.json();
+      var data = await res.json().catch(function () { return {}; });
+      if (typeof data.left === 'number') left = data.left;
+      if (!res.ok) throw new Error({ daily_limit: 'limit', refused: 'refused' }[data.error] || 'fail');
       var msg = { id: uid(), role: 'assistant', text: data.text || '' };
       if (data.actions) {
         if (document.activeElement && document.activeElement.closest('#page')) document.activeElement.blur();
@@ -250,15 +254,17 @@
           root.Nooner.save(); root.Nooner.render();
         } else msg.text = t('none');
       }
+      if (data.cut) msg.text = (msg.text ? msg.text + '\n' : '') + t('cut');
       c.messages.push(msg);
       c.updatedAt = Date.now();
       save();
       if (store.current === c.id && !showingHistory) show(msg);
     } catch (e) {
       /* رسالة الخطأ لا تُحفظ، لكن سؤالك بقي في المحادثة */
-      if (store.current === c.id && !showingHistory) bubble('error', e.message === 'signin' ? t('signin') : t('fail'));
+      if (store.current === c.id && !showingHistory) bubble('error', t(['signin', 'limit', 'refused'].indexOf(e.message) >= 0 ? e.message : 'fail'));
     } finally {
       setBusy(false);
+      if (left !== null && left <= 5) status.textContent = t('left') + left;
       input.focus();
     }
   }
