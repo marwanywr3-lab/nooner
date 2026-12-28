@@ -1,6 +1,6 @@
 /* يخزّن التطبيق على الجهاز: الزيارة الثانية وما بعدها لا تحتاج شبكة.
    عند تغيير أي ملف من الواجهة، ارفع رقم CACHE ليحمّل الجميع النسخة الجديدة. */
-const CACHE = 'nooner-v36';
+const CACHE = 'nooner-v37';
 /* مكتبة PDF كبيرة ولا تتغير، فلها مخزن يبقى بين الإصدارات ولا تُحمّل إلا عند أول ملف. غيّر الرقم عند تحديثها. */
 const LIB = 'nooner-pdf-1';
 const FILES = [
@@ -30,7 +30,7 @@ const FILES = [
   'js/sync.js?v=17',
   'js/draw.js?v=7',
   'js/actions.js?v=3',
-  'js/lina.js?v=8',
+  'js/lina.js?v=9',
   'js/gate.js?v=3',
   'welcome.html',
   'privacy.html',
